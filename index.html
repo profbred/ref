@@ -5,256 +5,251 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>рефы</title>
 
-  <!-- Иконка и «приложение на главном экране» -->
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <meta name="theme-color" content="#141022">
+  <meta name="theme-color" content="#8fb8ea">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-  <!-- Шрифты: Comfortaa (заголовок, теги) и Manrope (текст) -->
+  <!-- Пиксельный шрифт только для заголовков окон -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600&family=Manrope:wght@400;500;600&display=swap&subset=cyrillic" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&display=swap" rel="stylesheet">
 
   <style>
     /* ============================================================
-       ПАЛИТРА — все цвета в одном месте. Поменяешь здесь —
-       поменяется везде.
+       ПАЛИТРА: розовый Windows 98 на зернистом небе.
+       Все цвета здесь — поменяешь тут, поменяется везде.
        ============================================================ */
     :root {
-      --night: #141022;     /* фон */
-      --haze: #241e3a;      /* поверхности: карточки, поля */
-      --haze-line: #3a3157; /* тонкие границы */
-      --glow: #c9b8ff;      /* сиреневое свечение */
-      --pearl: #efe9ff;     /* основной текст */
-      --dawn: #ff9fd0;      /* включённый тег */
-      --mist: #958cb3;      /* второстепенный текст */
-      --danger: #ff8a9a;    /* ошибки */
+      --sky-top: #7fb0e8;
+      --sky-low: #d6e7fa;
+      --face: #f4dbe8;         /* «пластик» окон и кнопок */
+      --hi: #fff6fb;           /* светлая грань объёма */
+      --mid: #d8a9c2;          /* средняя тень */
+      --dark: #7a4262;         /* тёмная грань */
+      --title-a: #c2337f;      /* заголовок окна, слева */
+      --title-b: #f19bc9;      /* заголовок окна, справа */
+      --pressed: #ffc3df;      /* нажатая кнопка (включённый тег) */
+      --ink: #2b1a24;          /* текст */
+      --soft-ink: #7d5f70;     /* второстепенный текст */
+      --error: #b0103f;
+      --ui: Tahoma, Verdana, 'Segoe UI', sans-serif;
+      --pixel: 'Pixelify Sans', Tahoma, monospace;
     }
 
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body {
-      background: var(--night);
-      color: var(--pearl);
-      font: 15px/1.55 'Manrope', system-ui, sans-serif;
+      font: 15px/1.45 var(--ui);
+      color: var(--ink);
       min-height: 100vh;
+      background: linear-gradient(180deg, var(--sky-top) 0%, #a9cbf2 45%, var(--sky-low) 100%) fixed;
+      padding: 16px 16px 90px;
       -webkit-tap-highlight-color: transparent;
     }
-
-    /* ---------- Дымка: два светящихся пятна + зерно ---------- */
-    .orb {
-      position: fixed; z-index: -2; border-radius: 50%;
-      filter: blur(90px); opacity: .45; pointer-events: none;
+    /* Зерно поверх неба */
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
-    .orb.a { width: 60vmax; height: 60vmax; left: -20vmax; top: -15vmax;
-             background: radial-gradient(circle, #7b5cff 0%, transparent 70%);
-             animation: drift-a 38s ease-in-out infinite alternate; }
-    .orb.b { width: 50vmax; height: 50vmax; right: -18vmax; bottom: -20vmax;
-             background: radial-gradient(circle, #ff7cc4 0%, transparent 70%);
-             animation: drift-b 46s ease-in-out infinite alternate; }
-    @keyframes drift-a { to { transform: translate(18vmax, 22vmax) scale(1.15); } }
-    @keyframes drift-b { to { transform: translate(-20vmax, -16vmax) scale(.9); } }
-    .grain {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-    @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
-
-    /* ---------- Каркас ---------- */
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 20px 120px; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    h1 {
-      font: 600 34px/1 'Comfortaa', sans-serif; margin: 0; letter-spacing: -.01em;
-      text-shadow: 0 0 24px rgba(201,184,255,.55);
-    }
-    .status { color: var(--mist); font-size: 13px; margin: 6px 0 14px; min-height: 1.2em; }
-    .status.error { color: var(--danger); }
     .hidden { display: none !important; }
-
     button, input, textarea { font: inherit; color: inherit; }
-    button {
-      cursor: pointer; background: var(--haze); border: 1px solid var(--haze-line);
-      border-radius: 999px; padding: 8px 16px; transition: border-color .2s, box-shadow .2s;
-    }
-    button:hover { border-color: var(--glow); }
-    :focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
-    .icon-btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
-
-    /* Меню: добавить выгрузку, копия, настройки */
-    .menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-
-    /* Вкладки */
-    .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
-    .tabs button { font-family: 'Comfortaa', sans-serif; }
-    .tabs button.active { background: var(--glow); color: var(--night); border-color: var(--glow); }
-
-    /* ---------- Настройки ---------- */
-    .panel {
-      background: rgba(36,30,58,.75); border: 1px solid var(--haze-line);
-      border-radius: 20px; padding: 20px; max-width: 460px; backdrop-filter: blur(8px);
-    }
-    .panel h2 { font: 600 18px 'Comfortaa', sans-serif; margin: 0 0 4px; }
-    .panel label { display: block; margin: 14px 0 6px; font-size: 14px; color: var(--mist); }
-    .field {
-      width: 100%; background: var(--night); border: 1px solid var(--haze-line);
-      border-radius: 12px; padding: 10px 12px;
-    }
-    .field::placeholder { color: #5e5680; }
-    .hint { font-size: 13px; color: var(--mist); margin: 0; }
-
-    /* ---------- Разбор ---------- */
-    .progress { color: var(--mist); font-size: 13px; margin-bottom: 10px; }
-    .card { display: flex; gap: 28px; align-items: flex-start; }
-    .post {
-      width: 400px; flex-shrink: 0; border-radius: 18px; overflow: hidden;
-      box-shadow: 0 0 0 1px var(--haze-line), 0 0 60px -10px rgba(123,92,255,.55);
-      background: var(--haze);
-    }
-    .post iframe { display: block; width: 100%; height: 640px; border: 0; }
-    .post .nopost { height: 200px; display: grid; place-items: center; color: var(--mist); padding: 20px; text-align: center; }
-    .side { flex: 1; min-width: 0; }
-
-    .who { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-    .author { font-weight: 600; }
-    .when { color: var(--mist); font-size: 13px; }
-    .open { color: var(--glow); text-decoration: none; font-size: 14px; }
-
-    .caption {
-      margin: 10px 0 0; white-space: pre-wrap; color: #cfc7ea; font-size: 14px;
-      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-      cursor: pointer;
-    }
-    .caption.open-full { display: block; -webkit-line-clamp: unset; }
-
-    .note {
-      width: 100%; min-height: 64px; margin-top: 14px; resize: vertical;
-      background: rgba(20,16,34,.6); border: 1px solid var(--haze-line); border-radius: 14px; padding: 10px 12px;
-    }
-    .note::placeholder { color: #5e5680; }
-
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
-    .tag { font-family: 'Comfortaa', sans-serif; font-size: 14px; padding: 8px 14px; }
-    .tag.on {
-      background: var(--dawn); color: var(--night); border-color: var(--dawn);
-      box-shadow: 0 0 18px rgba(255,159,208,.5);
-    }
-    .newtag {
-      font-family: 'Comfortaa', sans-serif; width: 200px; padding: 8px 14px;
-      background: transparent; border: 1px dashed var(--haze-line); border-radius: 999px;
-    }
-    .newtag::placeholder { color: var(--mist); }
-
-    .nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 18px; }
-
-    /* ---------- Библиотека ---------- */
-    .search {
-      width: 100%; background: var(--haze); border: 1px solid var(--haze-line);
-      border-radius: 999px; padding: 12px 18px;
-    }
-    .search::placeholder { color: var(--mist); }
-    .found { color: var(--mist); font-size: 13px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 14px; }
-    .item { background: rgba(36,30,58,.6); border: 1px solid var(--haze-line); border-radius: 18px; overflow: hidden; }
-    .item iframe { display: block; width: 100%; height: 460px; border: 0; }
-    .item .body { padding: 12px 14px 14px; }
-    .item .itemnote { white-space: pre-wrap; margin-bottom: 6px; }
-    .item .itemtags { color: var(--dawn); font-family: 'Comfortaa', sans-serif; font-size: 13px; margin-bottom: 10px; }
-    .more { margin: 22px auto; display: block; }
 
     /* ============================================================
-       ТЕЛЕФОН: всё в одну колонку, навигация прилипает к низу
+       ДЕТАЛИ WINDOWS 98
+       Объём делается тенями внутри элемента: светлая грань сверху-слева,
+       тёмная снизу-справа — кнопка «выпуклая». Наоборот — «вдавленная».
+       ============================================================ */
+    .raised {
+      background: var(--face);
+      box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi),
+                  inset -2px -2px var(--mid), inset 2px 2px #fdeaf4;
+    }
+    .sunken {
+      background: #fff;
+      box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi),
+                  inset 2px 2px var(--dark), inset -2px -2px #fdeaf4;
+    }
+
+    .btn {
+      border: 0; cursor: pointer; padding: 7px 14px; min-height: 34px;
+      background: var(--face);
+      box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi),
+                  inset -2px -2px var(--mid), inset 2px 2px #fdeaf4;
+    }
+    .btn:active, .btn.on {
+      box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--hi),
+                  inset 2px 2px var(--mid), inset -2px -2px #fdeaf4;
+    }
+    .btn.on { background: var(--pressed); }
+    .btn:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
+
+    /* Окно */
+    .win { position: relative; z-index: 1; padding: 3px; max-width: 1000px; margin: 0 auto 16px; }
+    .titlebar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 3px 4px 3px 8px; color: #fff;
+      background: linear-gradient(90deg, var(--title-a), var(--title-b));
+      font: 500 15px/1.4 var(--pixel); letter-spacing: .02em;
+    }
+    .titlebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .titlebar .x { width: 22px; height: 20px; min-height: 0; padding: 0; font: 13px/1 var(--ui); color: var(--ink); }
+
+    .menubar { display: flex; gap: 2px; padding: 3px 2px; position: relative; }
+    .menubar .item { background: none; border: 0; padding: 4px 10px; cursor: pointer; }
+    .menubar .item.active, .menubar .item:hover { background: var(--title-a); color: #fff; }
+    .dropdown { position: absolute; top: 100%; z-index: 10; min-width: 240px; padding: 3px; }
+    .dropdown button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 14px; cursor: pointer; }
+    .dropdown button:hover { background: var(--title-a); color: #fff; }
+
+    .content { padding: 10px; }
+    .statusbar { display: flex; gap: 3px; padding: 2px; }
+    .statusbar .cell { padding: 3px 8px; font-size: 13px; color: var(--soft-ink); background: var(--face);
+      box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi); }
+    .statusbar .cell.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .statusbar .cell.error { color: var(--error); white-space: normal; }
+
+    /* ---------- Разбор ---------- */
+    .card { display: flex; gap: 14px; align-items: flex-start; }
+    .post { width: 400px; flex-shrink: 0; padding: 2px; }
+    .post iframe { display: block; width: 100%; height: 620px; border: 0; background: #fff; }
+    .post .nopost { height: 200px; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--soft-ink); }
+    .side { flex: 1; min-width: 0; }
+
+    .label { font-size: 13px; color: var(--soft-ink); margin: 12px 0 4px; }
+    .label:first-child { margin-top: 0; }
+    .caption {
+      padding: 8px 10px; white-space: pre-wrap; font-size: 14px; cursor: pointer;
+      max-height: 6.2em; overflow: hidden;
+    }
+    .caption.full { max-height: none; }
+    .note { display: block; width: 100%; min-height: 70px; padding: 8px 10px; border: 0; resize: vertical; }
+    .note:focus, .newtag:focus, .field:focus, .search:focus { outline: 1px dotted var(--ink); outline-offset: -4px; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .newtag { margin-top: 8px; width: 220px; padding: 7px 10px; border: 0; }
+    .open { color: var(--title-a); }
+
+    /* ---------- Библиотека ---------- */
+    .search { width: 100%; padding: 8px 10px; border: 0; }
+    .found { font-size: 13px; color: var(--soft-ink); margin: 8px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 10px; }
+    .grid .win { margin: 0; }
+    .grid iframe { display: block; width: 100%; height: 440px; border: 0; }
+    .grid .meta { padding: 8px 6px 4px; font-size: 13px; }
+    .grid .meta .t { color: var(--title-a); margin: 4px 0 8px; }
+
+    /* ---------- Настройки ---------- */
+    .dialog { max-width: 440px; }
+    .field { width: 100%; padding: 7px 10px; border: 0; }
+
+    /* ---------- Панель задач ---------- */
+    .taskbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+      background: var(--face); box-shadow: inset 0 1px var(--hi), inset 0 2px #fdeaf4, 0 -1px var(--mid);
+    }
+    .taskbar .grow { flex: 1; }
+    .tray { padding: 6px 10px; font-size: 13px; white-space: nowrap;
+      box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi); }
+
+    /* ============================================================
+       ТЕЛЕФОН
        ============================================================ */
     @media (max-width: 760px) {
-      .wrap { padding: 14px 14px 110px; }
-      h1 { font-size: 28px; }
-      .card { flex-direction: column; gap: 16px; }
+      body { padding: 8px 8px 84px; }
+      .card { flex-direction: column; }
       .post { width: 100%; }
-      /* Пост не на весь экран: чтобы подпись и начало тегов было видно сразу */
       .post iframe { height: 58vh; min-height: 380px; }
       .newtag { width: 100%; }
-      .nav {
-        position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 5;
-        padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-        background: rgba(20,16,34,.85); backdrop-filter: blur(12px);
-        border-top: 1px solid var(--haze-line);
-      }
-      .nav button { padding: 12px 18px; }
       .grid { grid-template-columns: 1fr; }
+      .btn { min-height: 40px; }
+      .long { display: none; }
+      .tray { padding: 6px 8px; }
     }
+    @media (min-width: 761px) { .short { display: none; } }
   </style>
 </head>
 <body>
-  <div class="orb a"></div><div class="orb b"></div><div class="grain"></div>
 
-  <div class="wrap">
-    <header>
-      <h1>рефы</h1>
-      <button class="icon-btn" id="menuBtn" aria-label="Меню">⋯</button>
-    </header>
-    <div class="status" id="status">Загружаю…</div>
+  <!-- ===== ПОДКЛЮЧЕНИЕ ===== -->
+  <div class="win raised dialog hidden" id="settingsView">
+    <div class="titlebar"><span class="name">Подключение</span></div>
+    <div class="content">
+      <p style="margin:0 0 4px">База хранится в твоём репозитории на GitHub. Эти данные вводятся один раз на каждом устройстве и остаются только в этом браузере.</p>
+      <div class="label">Имя на GitHub</div>
+      <input class="field sunken" id="ownerInput" autocapitalize="off" autocomplete="off">
+      <div class="label">Репозиторий с базой</div>
+      <input class="field sunken" id="repoInput" autocapitalize="off" autocomplete="off">
+      <div class="label">Ключ доступа</div>
+      <input class="field sunken" id="tokenInput" type="password" placeholder="github_pat_…">
+      <p style="margin:14px 0 0; text-align:right"><button class="btn" id="connectBtn">Подключить</button></p>
+    </div>
+    <div class="statusbar"><span class="cell grow" id="settingsStatus">Заполни все три поля</span></div>
+  </div>
 
-    <div class="menu hidden" id="menu">
-      <button id="importBtn">Добавить из выгрузки</button>
-      <button id="backupBtn">Скачать копию базы</button>
-      <button id="settingsBtn">Подключение</button>
+  <!-- ===== ГЛАВНОЕ ОКНО ===== -->
+  <div class="win raised hidden" id="mainWin">
+    <div class="titlebar">
+      <span class="name" id="winTitle">refs</span>
+    </div>
+
+    <div class="menubar">
+      <button class="item active" id="tabSort">Разбор</button>
+      <button class="item" id="tabLib">Библиотека</button>
+      <button class="item" id="fileBtn">Файл</button>
+      <div class="dropdown raised hidden" id="fileMenu">
+        <button id="importBtn">Добавить из выгрузки…</button>
+        <button id="backupBtn">Скачать копию базы</button>
+        <button id="settingsBtn">Подключение…</button>
+      </div>
     </div>
     <input type="file" id="importInput" accept=".json" multiple class="hidden">
 
-    <!-- НАСТРОЙКИ -->
-    <div class="panel hidden" id="settingsView">
-      <h2>Подключение к базе</h2>
-      <p class="hint">Вводится один раз на каждом устройстве и хранится только в этом браузере.</p>
-      <label for="ownerInput">Имя на GitHub</label>
-      <input class="field" id="ownerInput" placeholder="например, profbred" autocapitalize="off">
-      <label for="repoInput">Репозиторий с базой</label>
-      <input class="field" id="repoInput" placeholder="например, ref_data" autocapitalize="off">
-      <label for="tokenInput">Ключ доступа</label>
-      <input class="field" id="tokenInput" type="password" placeholder="github_pat_…">
-      <p style="margin-top:16px"><button id="connectBtn">Подключить</button></p>
-    </div>
-
-    <div class="tabs hidden" id="tabs">
-      <button id="tabSort" class="active">разбор</button>
-      <button id="tabLib">библиотека</button>
-    </div>
-
-    <!-- РАЗБОР -->
-    <div id="sortView" class="hidden">
-      <div class="progress" id="progress"></div>
+    <!-- Разбор -->
+    <div class="content" id="sortView">
       <div class="card">
-        <div class="post">
+        <div class="post sunken">
           <iframe id="embed" loading="lazy" title="Пост из Инстаграма"></iframe>
-          <div class="nopost hidden" id="noembed">Сторис не показываются внутри — открой её в Инстаграме</div>
+          <div class="nopost hidden" id="noembed">Сторис не показываются внутри окна. Открой её в Инстаграме.</div>
         </div>
         <div class="side" id="side">
-          <div class="who">
-            <span><span class="author" id="author"></span> <span class="when" id="when"></span></span>
-            <a class="open" id="link" href="#">открыть ↗</a>
-          </div>
-          <div class="caption" id="caption" title="Нажми, чтобы развернуть"></div>
-          <textarea class="note" id="note" placeholder="Комментарий: что здесь важно, зачем сохранила"></textarea>
+          <div class="label"><span id="when"></span>, <a class="open" id="link" href="#">открыть в Инстаграме</a></div>
+          <div class="caption sunken" id="caption" title="Нажми, чтобы развернуть"></div>
+          <div class="label">Комментарий</div>
+          <textarea class="note sunken" id="note"></textarea>
+          <div class="label">Теги</div>
           <div class="tags" id="tags"></div>
-          <input class="newtag" id="newTag" placeholder="+ новый тег" enterkeyhint="done">
-          <div class="nav">
-            <button id="prevBtn" aria-label="Предыдущий">←</button>
-            <button id="nextUntaggedBtn">к неразобранному</button>
-            <button id="nextBtn" aria-label="Следующий">→</button>
-          </div>
+          <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done">
         </div>
       </div>
     </div>
 
-    <!-- БИБЛИОТЕКА -->
-    <div id="libView" class="hidden">
-      <input class="search" id="search" placeholder="Искать в комментариях, подписях, авторах">
+    <!-- Библиотека -->
+    <div class="content hidden" id="libView">
+      <input class="search sunken" id="search" placeholder="Искать в комментариях, подписях, авторах">
+      <div class="label">Теги</div>
       <div class="tags" id="libTags"></div>
       <div class="found" id="libStats"></div>
       <div class="grid" id="grid"></div>
-      <button class="more hidden" id="moreBtn">Показать ещё</button>
+      <p style="text-align:center"><button class="btn hidden" id="moreBtn">Показать ещё</button></p>
     </div>
+
+    <div class="statusbar">
+      <span class="cell grow" id="status">Загружаю…</span>
+    </div>
+  </div>
+
+  <!-- ===== ПАНЕЛЬ ЗАДАЧ ===== -->
+  <div class="taskbar hidden" id="taskbar">
+    <button class="btn" id="prevBtn" aria-label="Предыдущий">◄</button>
+    <button class="btn" id="nextUntaggedBtn"><span class="long">К неразобранному</span><span class="short">Без тегов</span></button>
+    <button class="btn" id="nextBtn" aria-label="Следующий">►</button>
+    <span class="grow"></span>
+    <span class="tray" id="tray"></span>
   </div>
 
   <script>
@@ -266,19 +261,16 @@
       const bytes = Uint8Array.from(text, ch => ch.charCodeAt(0));
       return new TextDecoder('utf-8').decode(bytes);
     }
-
     function cleanLink(link) {
       const url = new URL(link);
       return url.origin + url.pathname;
     }
-
     function getType(link) {
       if (link.includes('/reel/')) return 'reel';
       if (link.includes('/p/')) return 'post';
       if (link.includes('/stories/')) return 'story';
       return 'other';
     }
-
     function extractRefs(data) {
       const result = [];
       for (const msg of data.messages || []) {
@@ -302,9 +294,10 @@
     let refs = [];
     let current = 0;
     let sha = null;
-    let firstLoad = true;     // НОВОЕ: при первой загрузке прыгаем к неразобранному
+    let firstLoad = true;
+    let tab = 'sort';
 
-    const $ = (id) => document.getElementById(id);   // короткое имя для поиска элемента
+    const $ = (id) => document.getElementById(id);
 
     function allTags() {
       const set = new Set();
@@ -314,31 +307,33 @@
 
     function setStatus(text, isError = false) {
       $('status').textContent = text;
-      $('status').className = isError ? 'status error' : 'status';
+      $('status').className = isError ? 'cell grow error' : 'cell grow';
     }
 
     // ============================================================
     // БЛОК 3. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ
     // ============================================================
     const SETTINGS_KEY = 'refs-settings';
-
     function getSettings() {
       try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { return null; }
     }
     function saveSettings(s) {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
     }
-
-    function showSettings() {
+    function showSettings(message, isError) {
       const s = getSettings() || {};
       $('ownerInput').value = s.owner || '';
       $('repoInput').value = s.repo || '';
       $('tokenInput').value = s.token || '';
+      $('settingsStatus').textContent = message || 'Заполни все три поля';
+      $('settingsStatus').className = isError ? 'cell grow error' : 'cell grow';
+      $('mainWin').classList.add('hidden');
+      $('taskbar').classList.add('hidden');
       $('settingsView').classList.remove('hidden');
     }
 
     // ============================================================
-    // БЛОК 4. ОБЩЕНИЕ С GITHUB (как раньше + понятные ошибки)
+    // БЛОК 4. ОБЩЕНИЕ С GITHUB (без изменений)
     // ============================================================
     function fileUrl() {
       const s = getSettings();
@@ -347,7 +342,6 @@
     function headers(accept = 'application/vnd.github+json') {
       return { 'Authorization': `Bearer ${getSettings().token}`, 'Accept': accept };
     }
-
     function fromBase64(b64) {
       const binary = atob(b64.replace(/\n/g, ''));
       return new TextDecoder('utf-8').decode(Uint8Array.from(binary, ch => ch.charCodeAt(0)));
@@ -358,8 +352,6 @@
       for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
       return btoa(binary);
     }
-
-    // fetch, который при обрыве связи говорит по-человечески
     async function request(url, options) {
       try { return await fetch(url, options); }
       catch (e) { throw new Error('Нет связи с GitHub. Проверь интернет или VPN'); }
@@ -368,15 +360,13 @@
     async function loadFromGitHub() {
       const res = await request(fileUrl(), { headers: headers(), cache: 'no-store' });
       if (res.status === 404) {
-        // 404 бывает и когда базы ещё нет, и когда неверно имя/репозиторий.
-        // Различаем: спрашиваем сам репозиторий.
         const s = getSettings();
         const repo = await request(`https://api.github.com/repos/${s.owner}/${s.repo}`, { headers: headers() });
-        if (!repo.ok) throw new Error('Репозиторий не найден — проверь имя и название');
+        if (!repo.ok) throw new Error('Репозиторий не найден. Проверь имя и название');
         refs = []; sha = null;
         return 'empty';
       }
-      if (res.status === 401) throw new Error('Ключ не подходит или истёк — сделай новый на GitHub');
+      if (res.status === 401) throw new Error('Ключ не подходит или истёк. Сделай новый на GitHub');
       if (res.status === 403) throw new Error('У ключа нет доступа к этому репозиторию');
       if (!res.ok) throw new Error(`GitHub ответил ошибкой ${res.status}`);
 
@@ -419,7 +409,6 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(runSave, 2000);
     }
-
     async function runSave() {
       if (saving) { saveTimer = setTimeout(runSave, 1000); return; }
       saving = true; dirty = false;
@@ -458,7 +447,7 @@
       for (const file of files) {
         let data;
         try { data = JSON.parse(await file.text()); } catch (e) { setStatus(`${file.name} не похож на JSON`, true); return; }
-        if (!data.messages) { setStatus(`${file.name} — не выгрузка Инстаграма`, true); return; }
+        if (!data.messages) { setStatus(`${file.name} не выгрузка Инстаграма`, true); return; }
         for (const ref of extractRefs(data)) {
           if (known.has(ref.url)) continue;
           known.add(ref.url); refs.push(ref); added++;
@@ -467,8 +456,7 @@
       refs.sort((a, b) => b.date - a.date);
       if (added > 0) changed();
       setStatus(`Добавлено новых рефов: ${added}`);
-      $('menu').classList.add('hidden');
-      start();
+      render();
     }
 
     // ============================================================
@@ -478,16 +466,22 @@
       return new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
+    function updateTray() {
+      const done = refs.filter(x => x.tags.length > 0).length;
+      $('tray').textContent = window.innerWidth <= 760
+        ? `${current + 1}/${refs.length}`
+        : `${current + 1} из ${refs.length}, разобрано ${done}`;
+    }
+
     function showCard() {
       const r = refs[current];
-      const done = refs.filter(x => x.tags.length > 0).length;
-      $('progress').textContent = `${current + 1} из ${refs.length}, разобрано ${done}`;
+      $('winTitle').textContent = `@${r.author}.${r.type}`;
+      updateTray();
 
       $('link').href = r.url;
-      $('author').textContent = '@' + r.author;
       $('when').textContent = formatDate(r.date);
       $('caption').textContent = r.caption || 'Без подписи';
-      $('caption').classList.remove('open-full');     // новая карточка — подпись снова свёрнута
+      $('caption').classList.remove('full');
       $('note').value = r.note;
 
       if (r.type === 'story') {
@@ -505,7 +499,7 @@
       for (const tag of allTags()) {
         const btn = document.createElement('button');
         btn.textContent = tag;
-        btn.className = r.tags.includes(tag) ? 'tag on' : 'tag';
+        btn.className = r.tags.includes(tag) ? 'btn on' : 'btn';
         btn.onclick = () => toggleTag(tag);
         box.appendChild(btn);
       }
@@ -520,12 +514,12 @@
     }
 
     function go(step) {
+      if (tab !== 'sort') switchTab('sort');
       current = (current + step + refs.length) % refs.length;
       showCard();
       window.scrollTo({ top: 0 });
     }
 
-    // Номер первого рефа без тегов, начиная с from. -1, если всё разобрано
     function findUntagged(from) {
       for (let i = 0; i < refs.length; i++) {
         const idx = (from + i) % refs.length;
@@ -535,20 +529,16 @@
     }
 
     function goToNextUntagged() {
+      if (tab !== 'sort') switchTab('sort');
       const idx = findUntagged(current + 1);
-      if (idx === -1) { setStatus('Всё разобрано 🌙'); return; }
+      if (idx === -1) { setStatus('Всё разобрано'); return; }
       current = idx;
       showCard();
       window.scrollTo({ top: 0 });
     }
 
     // ============================================================
-    // БЛОК 9. СВАЙП (телефон)
-    // Запоминаем, где палец коснулся экрана, и где отпустил.
-    // Если сдвиг по горизонтали большой, а по вертикали маленький —
-    // это свайп. Влево — следующий реф, вправо — предыдущий.
-    // Свайп ловим на правой/нижней части карточки: окошко Инстаграма
-    // забирает касания себе, на нём свайп не сработает.
+    // БЛОК 9. СВАЙП (телефон) — без изменений
     // ============================================================
     let touchX = null, touchY = null;
     $('side').addEventListener('touchstart', (e) => {
@@ -565,6 +555,7 @@
 
     // ============================================================
     // БЛОК 10. БИБЛИОТЕКА
+    // Каждый найденный реф — маленькое окно.
     // ============================================================
     let selectedTags = [];
     let shown = 24;
@@ -577,13 +568,14 @@
 
     function showLibrary() {
       const query = $('search').value.trim().toLowerCase();
+      $('winTitle').textContent = 'библиотека';
 
       const tagBox = $('libTags');
       tagBox.innerHTML = '';
       for (const tag of allTags()) {
         const btn = document.createElement('button');
         btn.textContent = tag;
-        btn.className = selectedTags.includes(tag) ? 'tag on' : 'tag';
+        btn.className = selectedTags.includes(tag) ? 'btn on' : 'btn';
         btn.onclick = () => {
           if (selectedTags.includes(tag)) selectedTags = selectedTags.filter(t => t !== tag);
           else selectedTags.push(tag);
@@ -595,42 +587,58 @@
 
       const found = refs.filter(r => matches(r, query));
       $('libStats').textContent = allTags().length === 0
-        ? 'Тегов пока нет — расставь их во вкладке «разбор»'
+        ? 'Тегов пока нет. Расставь их во вкладке «Разбор»'
         : `Найдено: ${found.length}`;
 
       const grid = $('grid');
       grid.innerHTML = '';
       for (const r of found.slice(0, shown)) {
-        const item = document.createElement('div');
-        item.className = 'item';
+        const win = document.createElement('div');
+        win.className = 'win raised';
+
+        const title = document.createElement('div');
+        title.className = 'titlebar';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = `@${r.author}.${r.type}`;
+        title.appendChild(name);
+        win.appendChild(title);
+
         if (r.type !== 'story') {
+          const box = document.createElement('div');
+          box.className = 'sunken';
+          box.style.padding = '2px';
+          box.style.margin = '6px 6px 0';
           const frame = document.createElement('iframe');
           frame.loading = 'lazy';
           frame.src = r.url + 'embed/';
-          item.appendChild(frame);
+          box.appendChild(frame);
+          win.appendChild(box);
         }
-        const body = document.createElement('div');
-        body.className = 'body';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
         const note = document.createElement('div');
-        note.className = 'itemnote';
         note.textContent = r.note;
         const tags = document.createElement('div');
-        tags.className = 'itemtags';
-        tags.textContent = r.tags.join('  ');
+        tags.className = 't';
+        tags.textContent = r.tags.join(', ');
         const open = document.createElement('button');
+        open.className = 'btn';
         open.textContent = 'Открыть в разборе';
         open.onclick = () => { current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); };
-        body.append(note, tags, open);
-        item.appendChild(body);
-        grid.appendChild(item);
+        meta.append(note, tags, open);
+        win.appendChild(meta);
+        grid.appendChild(win);
       }
       $('moreBtn').classList.toggle('hidden', found.length <= shown);
     }
 
     // ============================================================
-    // БЛОК 11. ВКЛАДКИ, СТАРТ, ПОДКЛЮЧЕНИЕ
+    // БЛОК 11. ВКЛАДКИ, ОТРИСОВКА, ПОДКЛЮЧЕНИЕ
     // ============================================================
     function switchTab(name) {
+      tab = name;
       $('sortView').classList.toggle('hidden', name !== 'sort');
       $('libView').classList.toggle('hidden', name !== 'lib');
       $('tabSort').classList.toggle('active', name === 'sort');
@@ -638,33 +646,36 @@
       if (name === 'sort') showCard(); else showLibrary();
     }
 
-    function start() {
+    // Показать главное окно в нужном состоянии
+    function render() {
+      $('settingsView').classList.add('hidden');
+      $('mainWin').classList.remove('hidden');
       if (refs.length === 0) {
-        ['tabs', 'sortView', 'libView'].forEach(id => $(id).classList.add('hidden'));
+        $('sortView').classList.add('hidden');
+        $('libView').classList.add('hidden');
+        $('taskbar').classList.add('hidden');
+        $('winTitle').textContent = 'refs';
         return;
       }
-      // НОВОЕ: при первом открытии — к первому неразобранному
       if (firstLoad) {
         const idx = findUntagged(0);
         current = idx === -1 ? 0 : idx;
         firstLoad = false;
       }
       if (current >= refs.length) current = 0;
-      $('tabs').classList.remove('hidden');
-      switchTab($('libView').classList.contains('hidden') ? 'sort' : 'lib');
+      $('taskbar').classList.remove('hidden');
+      switchTab(tab);
     }
 
     async function connect() {
       try {
         const result = await loadFromGitHub();
-        $('settingsView').classList.add('hidden');
         blocked = false;
-        if (result === 'empty') { setStatus('База пока пустая. Открой меню ⋯ и добавь выгрузку'); $('menu').classList.remove('hidden'); }
+        if (result === 'empty') setStatus('База пока пустая. Файл → Добавить из выгрузки');
         else setStatus(`В базе ${refs.length} рефов`);
-        start();
+        render();
       } catch (err) {
-        setStatus(err.message, true);
-        showSettings();
+        showSettings(err.message, true);
       }
     }
 
@@ -677,29 +688,32 @@
         repo: $('repoInput').value.trim(),
         token: $('tokenInput').value.trim(),
       };
-      // НОВОЕ: не пускаем дальше с пустыми полями
-      if (!s.owner || !s.repo || !s.token) { setStatus('Заполни все три поля', true); return; }
+      if (!s.owner || !s.repo || !s.token) {
+        $('settingsStatus').textContent = 'Заполни все три поля';
+        $('settingsStatus').className = 'cell grow error';
+        return;
+      }
       saveSettings(s);
-      setStatus('Подключаюсь…');
+      $('settingsStatus').textContent = 'Подключаюсь…';
+      $('settingsStatus').className = 'cell grow';
       connect();
     };
 
-    $('menuBtn').onclick = () => $('menu').classList.toggle('hidden');
-    $('settingsBtn').onclick = () => { $('menu').classList.add('hidden'); showSettings(); };
+    // Меню «Файл»: открыть или закрыть; клик мимо — закрыть
+    $('fileBtn').onclick = (e) => { e.stopPropagation(); $('fileMenu').classList.toggle('hidden'); };
+    document.addEventListener('click', () => $('fileMenu').classList.add('hidden'));
     $('importBtn').onclick = () => $('importInput').click();
     $('importInput').onchange = (e) => { importExport(e.target.files); e.target.value = ''; };
     $('backupBtn').onclick = downloadBackup;
+    $('settingsBtn').onclick = () => showSettings();
 
-    $('tabSort').onclick = () => switchTab('sort');
-    $('tabLib').onclick = () => switchTab('lib');
+    $('tabSort').onclick = () => { if (refs.length) switchTab('sort'); };
+    $('tabLib').onclick = () => { if (refs.length) switchTab('lib'); };
 
-    // Подпись: тап — развернуть или свернуть
-    $('caption').onclick = () => $('caption').classList.toggle('open-full');
+    $('caption').onclick = () => $('caption').classList.toggle('full');
 
     $('link').onclick = (e) => {
       e.preventDefault();
-      // На телефоне открываем как обычно (там Инстаграм сам откроется),
-      // на компьютере — маленьким окошком рядом
       if (window.innerWidth <= 760) window.open(refs[current].url, '_blank');
       else window.open(refs[current].url, 'insta', 'width=430,height=820');
     };
@@ -722,7 +736,7 @@
 
     document.addEventListener('keydown', (e) => {
       const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
-      if (refs.length === 0 || typing || $('sortView').classList.contains('hidden')) return;
+      if (refs.length === 0 || typing || tab !== 'sort') return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     });
@@ -730,12 +744,12 @@
     window.addEventListener('beforeunload', (e) => { if (dirty || saving) e.preventDefault(); });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && !dirty && !saving && getSettings()) connect();
+      if (document.visibilityState === 'visible' && !dirty && !saving && getSettings() && getSettings().token) connect();
     });
 
     // ЗАПУСК
     if (getSettings() && getSettings().token) connect();
-    else { setStatus('Подключи базу, чтобы начать'); showSettings(); }
+    else showSettings();
   </script>
 </body>
 </html>
