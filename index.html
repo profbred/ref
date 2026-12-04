@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Рефы — шаг 3</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 30px auto; padding: 0 16px; }
+    button { cursor: pointer; padding: 6px 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    .status { color: #777; font-size: 13px; margin-left: 8px; }
+    .tabs { display: flex; gap: 4px; margin: 20px 0 12px; }
+    .tabs button.active { background: #222; color: white; }
+    .hidden { display: none !important; }
+
+    /* --- Разбор --- */
+    .stats { margin: 8px 0; color: #555; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; display: flex; gap: 24px; align-items: flex-start; }
+    .embed { width: 400px; height: 640px; border: none; border-radius: 8px; flex-shrink: 0; background: #f2f2f2; }
+    .noembed { width: 400px; height: 200px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #999; background: #f2f2f2; border-radius: 8px; }
+    .side { flex: 1; min-width: 0; }
+    .meta { color: #777; font-size: 13px; margin: 6px 0 12px; }
+    .caption { font-size: 14px; white-space: pre-wrap; max-height: 180px; overflow-y: auto; background: #fafafa; padding: 10px; border-radius: 8px; }
+    .note { width: 100%; box-sizing: border-box; min-height: 60px; margin-top: 12px; padding: 8px; border-radius: 8px; border: 1px solid #ccc; font: inherit; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .tag { border: 1px solid #aaa; background: white; border-radius: 16px; padding: 4px 12px; }
+    .tag.on { background: #222; color: white; border-color: #222; }
+    .newtag { padding: 6px 10px; border-radius: 16px; border: 1px dashed #aaa; }
+    .nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 16px; }
+
+    /* --- Библиотека --- */
+    .search { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border-radius: 8px; border: 1px solid #ccc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+    .item { border: 1px solid #ddd; border-radius: 10px; padding: 10px; }
+    .item iframe { width: 100%; height: 460px; border: none; border-radius: 6px; background: #f2f2f2; }
+    .item .itemnote { font-size: 14px; margin: 6px 0; white-space: pre-wrap; }
+    .item .itemtags { font-size: 12px; color: #777; }
+
+    @media (max-width: 760px) {
+      .card { flex-direction: column; }
+      .embed, .noembed { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Рефы</h1>
+
+  <!-- Панель с файлами -->
+  <div class="toolbar">
+    <button id="openBaseBtn">📂 Открыть базу</button>
+    <button id="saveBaseBtn">💾 Сохранить базу</button>
+    <button id="importBtn">➕ Добавить из выгрузки</button>
+    <button id="draftBtn" class="hidden">↩ Продолжить с черновика</button>
+    <span class="status" id="status">Открой refs.json или добавь выгрузку message_1.json</span>
+  </div>
+  <!-- Спрятанные выборщики файлов (для кнопок выше) -->
+  <input type="file" id="importInput" accept=".json" multiple class="hidden">
+  <input type="file" id="openInput" accept=".json" class="hidden">
+
+  <div class="tabs hidden" id="tabs">
+    <button id="tabSort" class="active">Разбор</button>
+    <button id="tabLib">Библиотека</button>
+  </div>
+
+  <!-- ВКЛАДКА «РАЗБОР» -->
+  <div id="sortView" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <iframe class="embed" id="embed" loading="lazy"></iframe>
+      <div class="noembed hidden" id="noembed">Сторис не встраиваются — открой по ссылке</div>
+      <div class="side">
+        <a id="link" href="#">Смотреть в окошке ↗</a>
+        <div class="meta" id="meta"></div>
+        <div class="caption" id="caption"></div>
+        <textarea class="note" id="note" placeholder="Комментарий: что здесь важно, зачем сохранила…"></textarea>
+        <div class="tags" id="tags"></div>
+        <input class="newtag" id="newTag" placeholder="+ новый тег, Enter">
+        <div class="nav">
+          <button id="prevBtn">← Назад</button>
+          <button id="nextUntaggedBtn">К неразобранному</button>
+          <button id="nextBtn">Дальше →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА «БИБЛИОТЕКА» -->
+  <div id="libView" class="hidden">
+    <input class="search" id="search" placeholder="Поиск по комментариям, подписям, авторам…">
+    <div class="tags" id="libTags"></div>
+    <div class="stats" id="libStats"></div>
+    <div class="grid" id="grid"></div>
+    <button id="moreBtn" class="hidden" style="margin: 20px 0">Показать ещё</button>
+  </div>
+
+  <script>
+    // ============================================================
+    // БЛОК 1. ЧТЕНИЕ ВЫГРУЗКИ ИНСТАГРАМА (как раньше)
+    // ============================================================
+    function fixEncoding(text) {
+      if (!text) return '';
+      const bytes = Uint8Array.from(text, ch => ch.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function cleanLink(link) {
+      const url = new URL(link);
+      return url.origin + url.pathname;
+    }
+
+    function getType(link) {
+      if (link.includes('/reel/')) return 'reel';
+      if (link.includes('/p/')) return 'post';
+      if (link.includes('/stories/')) return 'story';
+      return 'other';
+    }
+
+    function extractRefs(data) {
+      const result = [];
+      for (const msg of data.messages) {
+        if (!msg.share || !msg.share.link) continue;
+        result.push({
+          url: cleanLink(msg.share.link),
+          type: getType(msg.share.link),
+          author: msg.share.original_content_owner || '',
+          caption: fixEncoding(msg.share.share_text),
+          date: msg.timestamp_ms,
+          tags: [],
+          note: ''          // НОВОЕ: комментарий
+        });
+      }
+      return result;
+    }
+
+    // ============================================================
+    // БЛОК 2. СОСТОЯНИЕ
+    //   refs       — все рефы
+    //   current    — какой реф открыт в «Разборе»
+    //   fileHandle — «ручка» файла refs.json, чтобы сохранять в него же
+    //   unsaved    — есть ли несохранённые изменения
+    // ============================================================
+    let refs = [];
+    let current = 0;
+    let fileHandle = null;
+    let unsaved = false;
+
+    function allTags() {
+      const set = new Set();
+      for (const r of refs) for (const t of r.tags) set.add(t);
+      return [...set].sort();
+    }
+
+    function setStatus(text) {
+      document.getElementById('status').textContent = text;
+    }
+
+    // Вызывается после ЛЮБОГО изменения тегов или комментариев
+    function changed() {
+      unsaved = true;
+      setStatus('Есть несохранённые изменения');
+      saveDraft();
+    }
+
+    // ============================================================
+    // БЛОК 3. ЧЕРНОВИК В БРАУЗЕРЕ (страховка)
+    // localStorage — маленькое хранилище браузера. Туда тихо
+    // кладётся копия базы после каждого изменения. Это не замена
+    // файлу refs.json (браузер может его очистить), а подушка безопасности.
+    // ============================================================
+    const DRAFT_KEY = 'insta-refs-draft';
+
+    function saveDraft() {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(refs)); } catch (e) {}
+    }
+
+    function loadDraft() {
+      try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch (e) { return null; }
+    }
+
+    // ============================================================
+    // БЛОК 4. ОТКРЫТЬ И СОХРАНИТЬ refs.json
+    // В Chrome/Edge есть способ работать с файлом напрямую:
+    // один раз выбрала файл — дальше «Сохранить» пишет прямо в него.
+    // В других браузерах «Сохранить» просто скачивает новый refs.json.
+    // ============================================================
+    const JSON_TYPE = [{ description: 'База рефов', accept: { 'application/json': ['.json'] } }];
+
+    // Загрузить базу из текста файла
+    function loadBase(text) {
+      const data = JSON.parse(text);
+      refs = data.refs;
+      for (const r of refs) { r.tags = r.tags || []; r.note = r.note || ''; }
+      current = 0;
+      unsaved = false;
+      start();
+    }
+
+    async function openBase() {
+      if (window.showOpenFilePicker) {
+        [fileHandle] = await window.showOpenFilePicker({ types: JSON_TYPE });
+        const file = await fileHandle.getFile();
+        loadBase(await file.text());
+        setStatus(`Открыта база: ${file.name}`);
+      } else {
+        document.getElementById('openInput').click();   // запасной путь
+      }
+    }
+
+    async function saveBase() {
+      const text = JSON.stringify({ version: 1, refs: refs }, null, 2);
+
+      if (window.showSaveFilePicker) {
+        // Если файл ещё не выбран — спросить, куда сохранить
+        if (!fileHandle) {
+          fileHandle = await window.showSaveFilePicker({ suggestedName: 'refs.json', types: JSON_TYPE });
+        }
+        const writer = await fileHandle.createWritable();
+        await writer.write(text);
+        await writer.close();
+      } else {
+        // Запасной путь: скачать файл
+        const blob = new Blob([text], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'refs.json';
+        a.click();
+      }
+      unsaved = false;
+      setStatus(`Сохранено в ${new Date().toLocaleTimeString('ru-RU')}`);
+    }
+
+    // ============================================================
+    // БЛОК 5. ДОБАВИТЬ ИЗ ВЫГРУЗКИ (пополнение без дублей)
+    // Берём все рефы из новых message_*.json и добавляем
+    // только те, чьих ссылок ещё нет в базе.
+    // ============================================================
+    async function importExport(files) {
+      const known = new Set(refs.map(r => r.url));
+      let added = 0;
+      for (const file of files) {
+        const data = JSON.parse(await file.text());
+        for (const ref of extractRefs(data)) {
+          if (known.has(ref.url)) continue;   // уже есть — пропускаем
+          known.add(ref.url);
+          refs.push(ref);
+          added++;
+        }
+      }
+      refs.sort((a, b) => b.date - a.date);
+      changed();
+      setStatus(`Добавлено новых рефов: ${added}. Не забудь сохранить базу`);
+      start();
+    }
+
+    // ============================================================
+    // БЛОК 6. ВКЛАДКА «РАЗБОР»
+    // ============================================================
+    function showCard() {
+      const r = refs[current];
+      const done = refs.filter(x => x.tags.length > 0).length;
+      document.getElementById('stats').textContent = `${current + 1} из ${refs.length} · разобрано ${done}`;
+
+      document.getElementById('link').href = r.url;
+      document.getElementById('meta').textContent =
+        `@${r.author} · ${r.type} · ${new Date(r.date).toLocaleDateString('ru-RU')}`;
+      document.getElementById('caption').textContent = r.caption || '(без подписи)';
+      document.getElementById('note').value = r.note;
+
+      const embed = document.getElementById('embed');
+      const noembed = document.getElementById('noembed');
+      if (r.type === 'story') {
+        embed.classList.add('hidden');
+        noembed.classList.remove('hidden');
+      } else {
+        noembed.classList.add('hidden');
+        embed.classList.remove('hidden');
+        const newSrc = r.url + 'embed/';
+        if (embed.src !== newSrc) embed.src = newSrc;
+      }
+
+      const box = document.getElementById('tags');
+      box.innerHTML = '';
+      for (const tag of allTags()) {
+        const btn = document.createElement('button');
+        btn.textContent = tag;
+        btn.className = r.tags.includes(tag) ? 'tag on' : 'tag';
+        btn.onclick = () => toggleTag(tag);
+        box.appendChild(btn);
+      }
+    }
+
+    function toggleTag(tag) {
+      const r = refs[current];
+      if (r.tags.includes(tag)) r.tags = r.tags.filter(t => t !== tag);
+      else r.tags.push(tag);
+      changed();
+      showCard();
+    }
+
+    function go(step) {
+      current = (current + step + refs.length) % refs.length;
+      showCard();
+    }
+
+    function goToNextUntagged() {
+      for (let i = 1; i <= refs.length; i++) {
+        const idx = (current + i) % refs.length;
+        if (refs[idx].tags.length === 0) { current = idx; showCard(); return; }
+      }
+      alert('Всё разобрано! 🎉');
+    }
+
+    // ============================================================
+    // БЛОК 7. ВКЛАДКА «БИБЛИОТЕКА»
+    // Фильтр: реф показывается, если у него есть ВСЕ выбранные теги
+    // И в его тексте (комментарий + подпись + автор) есть слово из поиска.
+    // Карточки показываем порциями по 24 — иначе 600 окошек
+    // Инстаграма разом повесят браузер.
+    // ============================================================
+    let selectedTags = [];
+    let shown = 24;
+
+    function matches(r, query) {
+      for (const t of selectedTags) if (!r.tags.includes(t)) return false;
+      if (!query) return true;
+      const text = (r.note + ' ' + r.caption + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase();
+      return text.includes(query);
+    }
+
+    function showLibrary() {
+      const query = document.getElementById('search').value.trim().toLowerCase();
+
+      // Кнопки тегов для фильтра
+      const tagBox = document.getElementById('libTags');
+      tagBox.innerHTML = '';
+      for (const tag of allTags()) {
+        const btn = document.createElement('button');
+        btn.textContent = tag;
+        btn.className = selectedTags.includes(tag) ? 'tag on' : 'tag';
+        btn.onclick = () => {
+          if (selectedTags.includes(tag)) selectedTags = selectedTags.filter(t => t !== tag);
+          else selectedTags.push(tag);
+          shown = 24;
+          showLibrary();
+        };
+        tagBox.appendChild(btn);
+      }
+
+      const found = refs.filter(r => matches(r, query));
+      document.getElementById('libStats').textContent = `Найдено: ${found.length}`;
+
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      for (const r of found.slice(0, shown)) {
+        const item = document.createElement('div');
+        item.className = 'item';
+        if (r.type !== 'story') {
+          const frame = document.createElement('iframe');
+          frame.loading = 'lazy';
+          frame.src = r.url + 'embed/';
+          item.appendChild(frame);
+        }
+        const note = document.createElement('div');
+        note.className = 'itemnote';
+        note.textContent = r.note;
+        const tags = document.createElement('div');
+        tags.className = 'itemtags';
+        tags.textContent = r.tags.map(t => '#' + t).join(' ') + ' · @' + r.author;
+        const open = document.createElement('button');
+        open.textContent = 'Открыть в разборе';
+        open.onclick = () => { current = refs.indexOf(r); switchTab('sort'); };
+        item.append(note, tags, open);
+        grid.appendChild(item);
+      }
+      document.getElementById('moreBtn').classList.toggle('hidden', found.length <= shown);
+    }
+
+    // ============================================================
+    // БЛОК 8. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК И СТАРТ
+    // ============================================================
+    function switchTab(name) {
+      document.getElementById('sortView').classList.toggle('hidden', name !== 'sort');
+      document.getElementById('libView').classList.toggle('hidden', name !== 'lib');
+      document.getElementById('tabSort').classList.toggle('active', name === 'sort');
+      document.getElementById('tabLib').classList.toggle('active', name === 'lib');
+      if (name === 'sort') showCard(); else showLibrary();
+    }
+
+    // Показать интерфейс, когда база загружена
+    function start() {
+      if (refs.length === 0) return;
+      document.getElementById('tabs').classList.remove('hidden');
+      document.getElementById('draftBtn').classList.add('hidden');
+      switchTab('sort');
+    }
+
+    // ============================================================
+    // БЛОК 9. ПОДКЛЮЧАЕМ КНОПКИ
+    // ============================================================
+    document.getElementById('openBaseBtn').onclick = openBase;
+    document.getElementById('saveBaseBtn').onclick = saveBase;
+    document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+    document.getElementById('importInput').onchange = (e) => importExport(e.target.files);
+    document.getElementById('openInput').onchange = async (e) => loadBase(await e.target.files[0].text());
+
+    document.getElementById('tabSort').onclick = () => switchTab('sort');
+    document.getElementById('tabLib').onclick = () => switchTab('lib');
+
+    document.getElementById('link').onclick = (e) => {
+      e.preventDefault();
+      window.open(refs[current].url, 'insta', 'width=430,height=820');
+    };
+    document.getElementById('prevBtn').onclick = () => go(-1);
+    document.getElementById('nextBtn').onclick = () => go(1);
+    document.getElementById('nextUntaggedBtn').onclick = goToNextUntagged;
+
+    // Комментарий сохраняется в реф при каждом изменении текста
+    document.getElementById('note').addEventListener('input', (e) => {
+      refs[current].note = e.target.value;
+      changed();
+    });
+
+    document.getElementById('newTag').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const tag = e.target.value.trim().toLowerCase();
+      if (tag && !refs[current].tags.includes(tag)) { refs[current].tags.push(tag); changed(); }
+      e.target.value = '';
+      showCard();
+    });
+
+    document.getElementById('search').addEventListener('input', () => { shown = 24; showLibrary(); });
+    document.getElementById('moreBtn').onclick = () => { shown += 24; showLibrary(); };
+
+    // Стрелки листают карточки — но не когда печатаешь текст
+    document.addEventListener('keydown', (e) => {
+      const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+      if (refs.length === 0 || typing || document.getElementById('sortView').classList.contains('hidden')) return;
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    });
+
+    // Ctrl+S (или Cmd+S на маке) — сохранить базу
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveBase(); }
+    });
+
+    // Предупредить, если закрываешь вкладку с несохранёнными изменениями
+    window.addEventListener('beforeunload', (e) => {
+      if (unsaved) e.preventDefault();
+    });
+
+    // При открытии страницы: если есть черновик — предложить продолжить
+    const draft = loadDraft();
+    if (draft && draft.length) {
+      const btn = document.getElementById('draftBtn');
+      btn.classList.remove('hidden');
+      btn.onclick = () => { refs = draft; setStatus('Черновик восстановлен — сохрани его в refs.json'); unsaved = true; start(); };
+    }
+  </script>
+</body>
+</html>
