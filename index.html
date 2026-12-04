@@ -2,113 +2,259 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Рефы</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>рефы</title>
+
+  <!-- Иконка и «приложение на главном экране» -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#141022">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Шрифты: Comfortaa (заголовок, теги) и Manrope (текст) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600&family=Manrope:wght@400;500;600&display=swap&subset=cyrillic" rel="stylesheet">
+
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
-    button { cursor: pointer; padding: 6px 12px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-    .status { color: #777; font-size: 13px; }
-    .status.error { color: #c0392b; }
-    .tabs { display: flex; gap: 4px; margin: 16px 0 12px; }
-    .tabs button.active { background: #222; color: white; }
+    /* ============================================================
+       ПАЛИТРА — все цвета в одном месте. Поменяешь здесь —
+       поменяется везде.
+       ============================================================ */
+    :root {
+      --night: #141022;     /* фон */
+      --haze: #241e3a;      /* поверхности: карточки, поля */
+      --haze-line: #3a3157; /* тонкие границы */
+      --glow: #c9b8ff;      /* сиреневое свечение */
+      --pearl: #efe9ff;     /* основной текст */
+      --dawn: #ff9fd0;      /* включённый тег */
+      --mist: #958cb3;      /* второстепенный текст */
+      --danger: #ff8a9a;    /* ошибки */
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--night);
+      color: var(--pearl);
+      font: 15px/1.55 'Manrope', system-ui, sans-serif;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ---------- Дымка: два светящихся пятна + зерно ---------- */
+    .orb {
+      position: fixed; z-index: -2; border-radius: 50%;
+      filter: blur(90px); opacity: .45; pointer-events: none;
+    }
+    .orb.a { width: 60vmax; height: 60vmax; left: -20vmax; top: -15vmax;
+             background: radial-gradient(circle, #7b5cff 0%, transparent 70%);
+             animation: drift-a 38s ease-in-out infinite alternate; }
+    .orb.b { width: 50vmax; height: 50vmax; right: -18vmax; bottom: -20vmax;
+             background: radial-gradient(circle, #ff7cc4 0%, transparent 70%);
+             animation: drift-b 46s ease-in-out infinite alternate; }
+    @keyframes drift-a { to { transform: translate(18vmax, 22vmax) scale(1.15); } }
+    @keyframes drift-b { to { transform: translate(-20vmax, -16vmax) scale(.9); } }
+    .grain {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+
+    /* ---------- Каркас ---------- */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 20px 120px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 {
+      font: 600 34px/1 'Comfortaa', sans-serif; margin: 0; letter-spacing: -.01em;
+      text-shadow: 0 0 24px rgba(201,184,255,.55);
+    }
+    .status { color: var(--mist); font-size: 13px; margin: 6px 0 14px; min-height: 1.2em; }
+    .status.error { color: var(--danger); }
     .hidden { display: none !important; }
 
-    /* --- Настройки --- */
-    .settings { border: 1px solid #ddd; border-radius: 12px; padding: 16px; max-width: 480px; }
-    .settings label { display: block; margin: 10px 0 4px; font-size: 14px; }
-    .settings input { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; }
-    .hint { font-size: 12px; color: #777; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button {
+      cursor: pointer; background: var(--haze); border: 1px solid var(--haze-line);
+      border-radius: 999px; padding: 8px 16px; transition: border-color .2s, box-shadow .2s;
+    }
+    button:hover { border-color: var(--glow); }
+    :focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+    .icon-btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
 
-    /* --- Разбор --- */
-    .stats { margin: 8px 0; color: #555; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; display: flex; gap: 24px; align-items: flex-start; }
-    .embed { width: 400px; height: 640px; border: none; border-radius: 8px; flex-shrink: 0; background: #f2f2f2; }
-    .noembed { width: 400px; height: 200px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #999; background: #f2f2f2; border-radius: 8px; }
+    /* Меню: добавить выгрузку, копия, настройки */
+    .menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+    /* Вкладки */
+    .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+    .tabs button { font-family: 'Comfortaa', sans-serif; }
+    .tabs button.active { background: var(--glow); color: var(--night); border-color: var(--glow); }
+
+    /* ---------- Настройки ---------- */
+    .panel {
+      background: rgba(36,30,58,.75); border: 1px solid var(--haze-line);
+      border-radius: 20px; padding: 20px; max-width: 460px; backdrop-filter: blur(8px);
+    }
+    .panel h2 { font: 600 18px 'Comfortaa', sans-serif; margin: 0 0 4px; }
+    .panel label { display: block; margin: 14px 0 6px; font-size: 14px; color: var(--mist); }
+    .field {
+      width: 100%; background: var(--night); border: 1px solid var(--haze-line);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .field::placeholder { color: #5e5680; }
+    .hint { font-size: 13px; color: var(--mist); margin: 0; }
+
+    /* ---------- Разбор ---------- */
+    .progress { color: var(--mist); font-size: 13px; margin-bottom: 10px; }
+    .card { display: flex; gap: 28px; align-items: flex-start; }
+    .post {
+      width: 400px; flex-shrink: 0; border-radius: 18px; overflow: hidden;
+      box-shadow: 0 0 0 1px var(--haze-line), 0 0 60px -10px rgba(123,92,255,.55);
+      background: var(--haze);
+    }
+    .post iframe { display: block; width: 100%; height: 640px; border: 0; }
+    .post .nopost { height: 200px; display: grid; place-items: center; color: var(--mist); padding: 20px; text-align: center; }
     .side { flex: 1; min-width: 0; }
-    .meta { color: #777; font-size: 13px; margin: 6px 0 12px; }
-    .caption { font-size: 14px; white-space: pre-wrap; max-height: 180px; overflow-y: auto; background: #fafafa; padding: 10px; border-radius: 8px; }
-    .note { width: 100%; box-sizing: border-box; min-height: 60px; margin-top: 12px; padding: 8px; border-radius: 8px; border: 1px solid #ccc; font: inherit; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-    .tag { border: 1px solid #aaa; background: white; border-radius: 16px; padding: 4px 12px; }
-    .tag.on { background: #222; color: white; border-color: #222; }
-    .newtag { padding: 6px 10px; border-radius: 16px; border: 1px dashed #aaa; }
-    .nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 16px; }
 
-    /* --- Библиотека --- */
-    .search { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border-radius: 8px; border: 1px solid #ccc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
-    .item { border: 1px solid #ddd; border-radius: 10px; padding: 10px; }
-    .item iframe { width: 100%; height: 460px; border: none; border-radius: 6px; background: #f2f2f2; }
-    .item .itemnote { font-size: 14px; margin: 6px 0; white-space: pre-wrap; }
-    .item .itemtags { font-size: 12px; color: #777; }
+    .who { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .author { font-weight: 600; }
+    .when { color: var(--mist); font-size: 13px; }
+    .open { color: var(--glow); text-decoration: none; font-size: 14px; }
 
+    .caption {
+      margin: 10px 0 0; white-space: pre-wrap; color: #cfc7ea; font-size: 14px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      cursor: pointer;
+    }
+    .caption.open-full { display: block; -webkit-line-clamp: unset; }
+
+    .note {
+      width: 100%; min-height: 64px; margin-top: 14px; resize: vertical;
+      background: rgba(20,16,34,.6); border: 1px solid var(--haze-line); border-radius: 14px; padding: 10px 12px;
+    }
+    .note::placeholder { color: #5e5680; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+    .tag { font-family: 'Comfortaa', sans-serif; font-size: 14px; padding: 8px 14px; }
+    .tag.on {
+      background: var(--dawn); color: var(--night); border-color: var(--dawn);
+      box-shadow: 0 0 18px rgba(255,159,208,.5);
+    }
+    .newtag {
+      font-family: 'Comfortaa', sans-serif; width: 200px; padding: 8px 14px;
+      background: transparent; border: 1px dashed var(--haze-line); border-radius: 999px;
+    }
+    .newtag::placeholder { color: var(--mist); }
+
+    .nav { display: flex; gap: 8px; justify-content: space-between; margin-top: 18px; }
+
+    /* ---------- Библиотека ---------- */
+    .search {
+      width: 100%; background: var(--haze); border: 1px solid var(--haze-line);
+      border-radius: 999px; padding: 12px 18px;
+    }
+    .search::placeholder { color: var(--mist); }
+    .found { color: var(--mist); font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 14px; }
+    .item { background: rgba(36,30,58,.6); border: 1px solid var(--haze-line); border-radius: 18px; overflow: hidden; }
+    .item iframe { display: block; width: 100%; height: 460px; border: 0; }
+    .item .body { padding: 12px 14px 14px; }
+    .item .itemnote { white-space: pre-wrap; margin-bottom: 6px; }
+    .item .itemtags { color: var(--dawn); font-family: 'Comfortaa', sans-serif; font-size: 13px; margin-bottom: 10px; }
+    .more { margin: 22px auto; display: block; }
+
+    /* ============================================================
+       ТЕЛЕФОН: всё в одну колонку, навигация прилипает к низу
+       ============================================================ */
     @media (max-width: 760px) {
-      .card { flex-direction: column; padding: 12px; }
-      .embed, .noembed { width: 100%; }
+      .wrap { padding: 14px 14px 110px; }
+      h1 { font-size: 28px; }
+      .card { flex-direction: column; gap: 16px; }
+      .post { width: 100%; }
+      /* Пост не на весь экран: чтобы подпись и начало тегов было видно сразу */
+      .post iframe { height: 58vh; min-height: 380px; }
+      .newtag { width: 100%; }
+      .nav {
+        position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 5;
+        padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+        background: rgba(20,16,34,.85); backdrop-filter: blur(12px);
+        border-top: 1px solid var(--haze-line);
+      }
+      .nav button { padding: 12px 18px; }
+      .grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <h1>Рефы</h1>
+  <div class="orb a"></div><div class="orb b"></div><div class="grain"></div>
 
-  <div class="toolbar">
-    <span class="status" id="status">Загрузка…</span>
-  </div>
-  <div class="toolbar">
-    <button id="importBtn">➕ Добавить из выгрузки</button>
-    <button id="backupBtn">⬇ Скачать копию базы</button>
-    <button id="settingsBtn">⚙ Настройки</button>
-  </div>
-  <input type="file" id="importInput" accept=".json" multiple class="hidden">
+  <div class="wrap">
+    <header>
+      <h1>рефы</h1>
+      <button class="icon-btn" id="menuBtn" aria-label="Меню">⋯</button>
+    </header>
+    <div class="status" id="status">Загружаю…</div>
 
-  <!-- НАСТРОЙКИ: показываются при первом запуске на устройстве -->
-  <div class="settings hidden" id="settingsView">
-    <b>Подключение к базе на GitHub</b>
-    <p class="hint">Вводится один раз на каждом устройстве. Хранится только в этом браузере.</p>
-    <label>Имя на GitHub</label>
-    <input id="ownerInput" placeholder="profbred">
-    <label>Репозиторий с базой</label>
-    <input id="repoInput" placeholder="ref-data">
-    <label>Ключ доступа (токен)</label>
-    <input id="tokenInput" type="password" placeholder="github_pat_…">
-    <p><button id="connectBtn">Подключить</button></p>
-  </div>
+    <div class="menu hidden" id="menu">
+      <button id="importBtn">Добавить из выгрузки</button>
+      <button id="backupBtn">Скачать копию базы</button>
+      <button id="settingsBtn">Подключение</button>
+    </div>
+    <input type="file" id="importInput" accept=".json" multiple class="hidden">
 
-  <div class="tabs hidden" id="tabs">
-    <button id="tabSort" class="active">Разбор</button>
-    <button id="tabLib">Библиотека</button>
-  </div>
+    <!-- НАСТРОЙКИ -->
+    <div class="panel hidden" id="settingsView">
+      <h2>Подключение к базе</h2>
+      <p class="hint">Вводится один раз на каждом устройстве и хранится только в этом браузере.</p>
+      <label for="ownerInput">Имя на GitHub</label>
+      <input class="field" id="ownerInput" placeholder="например, profbred" autocapitalize="off">
+      <label for="repoInput">Репозиторий с базой</label>
+      <input class="field" id="repoInput" placeholder="например, ref_data" autocapitalize="off">
+      <label for="tokenInput">Ключ доступа</label>
+      <input class="field" id="tokenInput" type="password" placeholder="github_pat_…">
+      <p style="margin-top:16px"><button id="connectBtn">Подключить</button></p>
+    </div>
 
-  <!-- ВКЛАДКА «РАЗБОР» -->
-  <div id="sortView" class="hidden">
-    <div class="stats" id="stats"></div>
-    <div class="card">
-      <iframe class="embed" id="embed" loading="lazy"></iframe>
-      <div class="noembed hidden" id="noembed">Сторис не встраиваются — открой по ссылке</div>
-      <div class="side">
-        <a id="link" href="#">Смотреть в окошке ↗</a>
-        <div class="meta" id="meta"></div>
-        <div class="caption" id="caption"></div>
-        <textarea class="note" id="note" placeholder="Комментарий: что здесь важно, зачем сохранила…"></textarea>
-        <div class="tags" id="tags"></div>
-        <input class="newtag" id="newTag" placeholder="+ новый тег, Enter">
-        <div class="nav">
-          <button id="prevBtn">← Назад</button>
-          <button id="nextUntaggedBtn">К неразобранному</button>
-          <button id="nextBtn">Дальше →</button>
+    <div class="tabs hidden" id="tabs">
+      <button id="tabSort" class="active">разбор</button>
+      <button id="tabLib">библиотека</button>
+    </div>
+
+    <!-- РАЗБОР -->
+    <div id="sortView" class="hidden">
+      <div class="progress" id="progress"></div>
+      <div class="card">
+        <div class="post">
+          <iframe id="embed" loading="lazy" title="Пост из Инстаграма"></iframe>
+          <div class="nopost hidden" id="noembed">Сторис не показываются внутри — открой её в Инстаграме</div>
+        </div>
+        <div class="side" id="side">
+          <div class="who">
+            <span><span class="author" id="author"></span> <span class="when" id="when"></span></span>
+            <a class="open" id="link" href="#">открыть ↗</a>
+          </div>
+          <div class="caption" id="caption" title="Нажми, чтобы развернуть"></div>
+          <textarea class="note" id="note" placeholder="Комментарий: что здесь важно, зачем сохранила"></textarea>
+          <div class="tags" id="tags"></div>
+          <input class="newtag" id="newTag" placeholder="+ новый тег" enterkeyhint="done">
+          <div class="nav">
+            <button id="prevBtn" aria-label="Предыдущий">←</button>
+            <button id="nextUntaggedBtn">к неразобранному</button>
+            <button id="nextBtn" aria-label="Следующий">→</button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- ВКЛАДКА «БИБЛИОТЕКА» -->
-  <div id="libView" class="hidden">
-    <input class="search" id="search" placeholder="Поиск по комментариям, подписям, авторам…">
-    <div class="tags" id="libTags"></div>
-    <div class="stats" id="libStats"></div>
-    <div class="grid" id="grid"></div>
-    <button id="moreBtn" class="hidden" style="margin: 20px 0">Показать ещё</button>
+    <!-- БИБЛИОТЕКА -->
+    <div id="libView" class="hidden">
+      <input class="search" id="search" placeholder="Искать в комментариях, подписях, авторах">
+      <div class="tags" id="libTags"></div>
+      <div class="found" id="libStats"></div>
+      <div class="grid" id="grid"></div>
+      <button class="more hidden" id="moreBtn">Показать ещё</button>
+    </div>
   </div>
 
   <script>
@@ -152,15 +298,13 @@
 
     // ============================================================
     // БЛОК 2. СОСТОЯНИЕ
-    //   refs    — все рефы
-    //   current — какой реф открыт в «Разборе»
-    //   sha     — «отпечаток» версии refs.json на GitHub, которую мы
-    //             загрузили. Нужен, чтобы не затереть чужие изменения
-    //             (см. блок 4).
     // ============================================================
     let refs = [];
     let current = 0;
     let sha = null;
+    let firstLoad = true;     // НОВОЕ: при первой загрузке прыгаем к неразобранному
+
+    const $ = (id) => document.getElementById(id);   // короткое имя для поиска элемента
 
     function allTags() {
       const set = new Set();
@@ -169,165 +313,135 @@
     }
 
     function setStatus(text, isError = false) {
-      const el = document.getElementById('status');
-      el.textContent = text;
-      el.className = isError ? 'status error' : 'status';
+      $('status').textContent = text;
+      $('status').className = isError ? 'status error' : 'status';
     }
 
     // ============================================================
     // БЛОК 3. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ
-    // Имя, репозиторий и ключ хранятся в localStorage — памяти
-    // браузера на ЭТОМ устройстве. На GitHub и в код они не попадают.
     // ============================================================
     const SETTINGS_KEY = 'refs-settings';
 
     function getSettings() {
       try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { return null; }
     }
-
     function saveSettings(s) {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
     }
 
     function showSettings() {
       const s = getSettings() || {};
-      document.getElementById('ownerInput').value = s.owner || '';
-      document.getElementById('repoInput').value = s.repo || 'ref-data';
-      document.getElementById('tokenInput').value = s.token || '';
-      document.getElementById('settingsView').classList.remove('hidden');
+      $('ownerInput').value = s.owner || '';
+      $('repoInput').value = s.repo || '';
+      $('tokenInput').value = s.token || '';
+      $('settingsView').classList.remove('hidden');
     }
 
     // ============================================================
-    // БЛОК 4. ОБЩЕНИЕ С GITHUB
-    // У GitHub есть API — адреса, по которым программа может
-    // попросить «дай файл» (GET) или «запиши файл» (PUT).
-    // Файл приходит и уходит в кодировке base64 — это способ
-    // записать любые байты обычными латинскими буквами.
+    // БЛОК 4. ОБЩЕНИЕ С GITHUB (как раньше + понятные ошибки)
     // ============================================================
     function fileUrl() {
       const s = getSettings();
       return `https://api.github.com/repos/${s.owner}/${s.repo}/contents/refs.json`;
     }
-
     function headers(accept = 'application/vnd.github+json') {
       return { 'Authorization': `Bearer ${getSettings().token}`, 'Accept': accept };
     }
 
-    // base64 → текст. Тот же трюк, что в fixEncoding: буквы → байты → UTF-8
     function fromBase64(b64) {
       const binary = atob(b64.replace(/\n/g, ''));
       return new TextDecoder('utf-8').decode(Uint8Array.from(binary, ch => ch.charCodeAt(0)));
     }
-
-    // текст → base64 (обратный путь). Байты переводим кусками,
-    // потому что 400 КБ одним махом браузер может не переварить
     function toBase64(text) {
       const bytes = new TextEncoder().encode(text);
       let binary = '';
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
       return btoa(binary);
     }
 
-    // Загрузить базу с GitHub
-    async function loadFromGitHub() {
-      setStatus('Загружаю базу…');
-      const res = await fetch(fileUrl(), { headers: headers(), cache: 'no-store' });
+    // fetch, который при обрыве связи говорит по-человечески
+    async function request(url, options) {
+      try { return await fetch(url, options); }
+      catch (e) { throw new Error('Нет связи с GitHub. Проверь интернет или VPN'); }
+    }
 
-      if (res.status === 404) {          // файла ещё нет — база пустая
+    async function loadFromGitHub() {
+      const res = await request(fileUrl(), { headers: headers(), cache: 'no-store' });
+      if (res.status === 404) {
+        // 404 бывает и когда базы ещё нет, и когда неверно имя/репозиторий.
+        // Различаем: спрашиваем сам репозиторий.
+        const s = getSettings();
+        const repo = await request(`https://api.github.com/repos/${s.owner}/${s.repo}`, { headers: headers() });
+        if (!repo.ok) throw new Error('Репозиторий не найден — проверь имя и название');
         refs = []; sha = null;
         return 'empty';
       }
-      if (res.status === 401) throw new Error('Ключ не подходит или истёк — проверь настройки');
+      if (res.status === 401) throw new Error('Ключ не подходит или истёк — сделай новый на GitHub');
+      if (res.status === 403) throw new Error('У ключа нет доступа к этому репозиторию');
       if (!res.ok) throw new Error(`GitHub ответил ошибкой ${res.status}`);
 
       const meta = await res.json();
       sha = meta.sha;
-
-      // Файлы больше 1 МБ GitHub отдаёт без содержимого — тогда просим «сырой» файл отдельно
       let text;
-      if (meta.encoding === 'base64' && meta.content) {
-        text = fromBase64(meta.content);
-      } else {
-        const raw = await fetch(fileUrl(), { headers: headers('application/vnd.github.raw+json'), cache: 'no-store' });
-        text = await raw.text();
-      }
+      if (meta.encoding === 'base64' && meta.content) text = fromBase64(meta.content);
+      else text = await (await request(fileUrl(), { headers: headers('application/vnd.github.raw+json'), cache: 'no-store' })).text();
 
       refs = JSON.parse(text).refs;
       for (const r of refs) { r.tags = r.tags || []; r.note = r.note || ''; }
       return 'ok';
     }
 
-    // Записать базу на GitHub. Каждая запись = коммит в ref-data.
-    // Мы передаём sha той версии, которую загрузили. Если за это время
-    // базу поменяли с другого устройства, sha не совпадёт, GitHub
-    // откажет (ошибка 409), и мы ничего не затрём.
     async function saveToGitHub() {
-      if (refs.length === 0) return;     // ЗАЩИТА: пустую базу не сохраняем никогда
-
+      if (refs.length === 0) return;
       const body = {
         message: `Разбор рефов: ${new Date().toLocaleString('ru-RU')}`,
         content: toBase64(JSON.stringify({ version: 1, refs: refs })),
       };
       if (sha) body.sha = sha;
-
-      const res = await fetch(fileUrl(), { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
-
+      const res = await request(fileUrl(), { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
       if (res.status === 409 || res.status === 422) {
         throw new Error('База изменилась на другом устройстве. Обнови страницу и повтори последние правки отсюда');
       }
       if (!res.ok) throw new Error(`Не удалось сохранить: ошибка ${res.status}`);
-
-      sha = (await res.json()).content.sha;   // запоминаем новую версию
+      sha = (await res.json()).content.sha;
     }
 
     // ============================================================
-    // БЛОК 5. АВТОСОХРАНЕНИЕ
-    // После изменения ждём 2 секунды тишины и сохраняем.
-    // Так десять кликов по тегам подряд дадут одно сохранение, а не десять.
+    // БЛОК 5. АВТОСОХРАНЕНИЕ (без изменений)
     // ============================================================
-    let saveTimer = null;
-    let saving = false;
-    let dirty = false;        // есть несохранённые изменения
-    let blocked = false;      // после конфликта перестаём сохранять
+    let saveTimer = null, saving = false, dirty = false, blocked = false;
 
     function changed() {
       dirty = true;
       saveDraft();
       if (blocked) return;
-      setStatus('Изменения ждут сохранения…');
+      setStatus('Сохраню через пару секунд…');
       clearTimeout(saveTimer);
       saveTimer = setTimeout(runSave, 2000);
     }
 
     async function runSave() {
-      if (saving) { saveTimer = setTimeout(runSave, 1000); return; }   // уже сохраняем — попробуем чуть позже
-      saving = true;
-      dirty = false;
+      if (saving) { saveTimer = setTimeout(runSave, 1000); return; }
+      saving = true; dirty = false;
       setStatus('Сохраняю…');
       try {
         await saveToGitHub();
-        setStatus(`Сохранено в ${new Date().toLocaleTimeString('ru-RU')}`);
+        setStatus(`Сохранено в ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`);
       } catch (err) {
-        dirty = true;
-        blocked = true;
+        dirty = true; blocked = true;
         setStatus(err.message, true);
       }
       saving = false;
     }
 
     // ============================================================
-    // БЛОК 6. ЧЕРНОВИК В БРАУЗЕРЕ (страховка на случай сбоя сети)
+    // БЛОК 6. ЧЕРНОВИК И РЕЗЕРВНАЯ КОПИЯ
     // ============================================================
-    const DRAFT_KEY = 'refs-draft';
     function saveDraft() {
-      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(refs)); } catch (e) {}
+      try { localStorage.setItem('refs-draft', JSON.stringify(refs)); } catch (e) {}
     }
-
-    // Скачать копию базы себе на устройство (резервная копия, ничего не перезаписывает)
     function downloadBackup() {
-      if (refs.length === 0) { setStatus('База пустая — нечего скачивать', true); return; }
+      if (refs.length === 0) { setStatus('База пустая, скачивать нечего', true); return; }
       const blob = new Blob([JSON.stringify({ version: 1, refs: refs }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -336,55 +450,57 @@
     }
 
     // ============================================================
-    // БЛОК 7. ДОБАВИТЬ ИЗ ВЫГРУЗКИ (только новые посты)
+    // БЛОК 7. ДОБАВИТЬ ИЗ ВЫГРУЗКИ
     // ============================================================
     async function importExport(files) {
       const known = new Set(refs.map(r => r.url));
       let added = 0;
       for (const file of files) {
         let data;
-        try { data = JSON.parse(await file.text()); } catch (e) { setStatus(`${file.name} — не JSON`, true); return; }
-        if (!data.messages) { setStatus(`${file.name} — это не выгрузка Инстаграма`, true); return; }
+        try { data = JSON.parse(await file.text()); } catch (e) { setStatus(`${file.name} не похож на JSON`, true); return; }
+        if (!data.messages) { setStatus(`${file.name} — не выгрузка Инстаграма`, true); return; }
         for (const ref of extractRefs(data)) {
           if (known.has(ref.url)) continue;
-          known.add(ref.url);
-          refs.push(ref);
-          added++;
+          known.add(ref.url); refs.push(ref); added++;
         }
       }
       refs.sort((a, b) => b.date - a.date);
       if (added > 0) changed();
       setStatus(`Добавлено новых рефов: ${added}`);
+      $('menu').classList.add('hidden');
       start();
     }
 
     // ============================================================
-    // БЛОК 8. ВКЛАДКА «РАЗБОР»
+    // БЛОК 8. РАЗБОР
     // ============================================================
+    function formatDate(ms) {
+      return new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
     function showCard() {
       const r = refs[current];
       const done = refs.filter(x => x.tags.length > 0).length;
-      document.getElementById('stats').textContent = `${current + 1} из ${refs.length} · разобрано ${done}`;
+      $('progress').textContent = `${current + 1} из ${refs.length}, разобрано ${done}`;
 
-      document.getElementById('link').href = r.url;
-      document.getElementById('meta').textContent =
-        `@${r.author} · ${r.type} · ${new Date(r.date).toLocaleDateString('ru-RU')}`;
-      document.getElementById('caption').textContent = r.caption || '(без подписи)';
-      document.getElementById('note').value = r.note;
+      $('link').href = r.url;
+      $('author').textContent = '@' + r.author;
+      $('when').textContent = formatDate(r.date);
+      $('caption').textContent = r.caption || 'Без подписи';
+      $('caption').classList.remove('open-full');     // новая карточка — подпись снова свёрнута
+      $('note').value = r.note;
 
-      const embed = document.getElementById('embed');
-      const noembed = document.getElementById('noembed');
       if (r.type === 'story') {
-        embed.classList.add('hidden');
-        noembed.classList.remove('hidden');
+        $('embed').classList.add('hidden');
+        $('noembed').classList.remove('hidden');
       } else {
-        noembed.classList.add('hidden');
-        embed.classList.remove('hidden');
-        const newSrc = r.url + 'embed/';
-        if (embed.src !== newSrc) embed.src = newSrc;
+        $('noembed').classList.add('hidden');
+        $('embed').classList.remove('hidden');
+        const src = r.url + 'embed/';
+        if ($('embed').src !== src) $('embed').src = src;
       }
 
-      const box = document.getElementById('tags');
+      const box = $('tags');
       box.innerHTML = '';
       for (const tag of allTags()) {
         const btn = document.createElement('button');
@@ -406,18 +522,49 @@
     function go(step) {
       current = (current + step + refs.length) % refs.length;
       showCard();
+      window.scrollTo({ top: 0 });
+    }
+
+    // Номер первого рефа без тегов, начиная с from. -1, если всё разобрано
+    function findUntagged(from) {
+      for (let i = 0; i < refs.length; i++) {
+        const idx = (from + i) % refs.length;
+        if (refs[idx].tags.length === 0) return idx;
+      }
+      return -1;
     }
 
     function goToNextUntagged() {
-      for (let i = 1; i <= refs.length; i++) {
-        const idx = (current + i) % refs.length;
-        if (refs[idx].tags.length === 0) { current = idx; showCard(); return; }
-      }
-      alert('Всё разобрано! 🎉');
+      const idx = findUntagged(current + 1);
+      if (idx === -1) { setStatus('Всё разобрано 🌙'); return; }
+      current = idx;
+      showCard();
+      window.scrollTo({ top: 0 });
     }
 
     // ============================================================
-    // БЛОК 9. ВКЛАДКА «БИБЛИОТЕКА»
+    // БЛОК 9. СВАЙП (телефон)
+    // Запоминаем, где палец коснулся экрана, и где отпустил.
+    // Если сдвиг по горизонтали большой, а по вертикали маленький —
+    // это свайп. Влево — следующий реф, вправо — предыдущий.
+    // Свайп ловим на правой/нижней части карточки: окошко Инстаграма
+    // забирает касания себе, на нём свайп не сработает.
+    // ============================================================
+    let touchX = null, touchY = null;
+    $('side').addEventListener('touchstart', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { touchX = null; return; }
+      touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+    }, { passive: true });
+    $('side').addEventListener('touchend', (e) => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      const dy = e.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);
+      touchX = null;
+    });
+
+    // ============================================================
+    // БЛОК 10. БИБЛИОТЕКА
     // ============================================================
     let selectedTags = [];
     let shown = 24;
@@ -425,14 +572,13 @@
     function matches(r, query) {
       for (const t of selectedTags) if (!r.tags.includes(t)) return false;
       if (!query) return true;
-      const text = (r.note + ' ' + r.caption + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase();
-      return text.includes(query);
+      return (r.note + ' ' + r.caption + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase().includes(query);
     }
 
     function showLibrary() {
-      const query = document.getElementById('search').value.trim().toLowerCase();
+      const query = $('search').value.trim().toLowerCase();
 
-      const tagBox = document.getElementById('libTags');
+      const tagBox = $('libTags');
       tagBox.innerHTML = '';
       for (const tag of allTags()) {
         const btn = document.createElement('button');
@@ -448,9 +594,11 @@
       }
 
       const found = refs.filter(r => matches(r, query));
-      document.getElementById('libStats').textContent = `Найдено: ${found.length}`;
+      $('libStats').textContent = allTags().length === 0
+        ? 'Тегов пока нет — расставь их во вкладке «разбор»'
+        : `Найдено: ${found.length}`;
 
-      const grid = document.getElementById('grid');
+      const grid = $('grid');
       grid.innerHTML = '';
       for (const r of found.slice(0, shown)) {
         const item = document.createElement('div');
@@ -461,52 +609,58 @@
           frame.src = r.url + 'embed/';
           item.appendChild(frame);
         }
+        const body = document.createElement('div');
+        body.className = 'body';
         const note = document.createElement('div');
         note.className = 'itemnote';
         note.textContent = r.note;
         const tags = document.createElement('div');
         tags.className = 'itemtags';
-        tags.textContent = r.tags.map(t => '#' + t).join(' ') + ' · @' + r.author;
+        tags.textContent = r.tags.join('  ');
         const open = document.createElement('button');
         open.textContent = 'Открыть в разборе';
-        open.onclick = () => { current = refs.indexOf(r); switchTab('sort'); };
-        item.append(note, tags, open);
+        open.onclick = () => { current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); };
+        body.append(note, tags, open);
+        item.appendChild(body);
         grid.appendChild(item);
       }
-      document.getElementById('moreBtn').classList.toggle('hidden', found.length <= shown);
+      $('moreBtn').classList.toggle('hidden', found.length <= shown);
     }
 
     // ============================================================
-    // БЛОК 10. ВКЛАДКИ И СТАРТ
+    // БЛОК 11. ВКЛАДКИ, СТАРТ, ПОДКЛЮЧЕНИЕ
     // ============================================================
     function switchTab(name) {
-      document.getElementById('sortView').classList.toggle('hidden', name !== 'sort');
-      document.getElementById('libView').classList.toggle('hidden', name !== 'lib');
-      document.getElementById('tabSort').classList.toggle('active', name === 'sort');
-      document.getElementById('tabLib').classList.toggle('active', name === 'lib');
+      $('sortView').classList.toggle('hidden', name !== 'sort');
+      $('libView').classList.toggle('hidden', name !== 'lib');
+      $('tabSort').classList.toggle('active', name === 'sort');
+      $('tabLib').classList.toggle('active', name === 'lib');
       if (name === 'sort') showCard(); else showLibrary();
     }
 
     function start() {
       if (refs.length === 0) {
-        document.getElementById('tabs').classList.add('hidden');
-        document.getElementById('sortView').classList.add('hidden');
-        document.getElementById('libView').classList.add('hidden');
+        ['tabs', 'sortView', 'libView'].forEach(id => $(id).classList.add('hidden'));
         return;
       }
+      // НОВОЕ: при первом открытии — к первому неразобранному
+      if (firstLoad) {
+        const idx = findUntagged(0);
+        current = idx === -1 ? 0 : idx;
+        firstLoad = false;
+      }
       if (current >= refs.length) current = 0;
-      document.getElementById('tabs').classList.remove('hidden');
-      switchTab(document.getElementById('libView').classList.contains('hidden') ? 'sort' : 'lib');
+      $('tabs').classList.remove('hidden');
+      switchTab($('libView').classList.contains('hidden') ? 'sort' : 'lib');
     }
 
-    // Подключиться и загрузить базу
     async function connect() {
       try {
         const result = await loadFromGitHub();
-        document.getElementById('settingsView').classList.add('hidden');
+        $('settingsView').classList.add('hidden');
         blocked = false;
-        if (result === 'empty') setStatus('База пока пустая — нажми «Добавить из выгрузки»');
-        else setStatus(`База загружена: ${refs.length} рефов`);
+        if (result === 'empty') { setStatus('База пока пустая. Открой меню ⋯ и добавь выгрузку'); $('menu').classList.remove('hidden'); }
+        else setStatus(`В базе ${refs.length} рефов`);
         start();
       } catch (err) {
         setStatus(err.message, true);
@@ -515,38 +669,47 @@
     }
 
     // ============================================================
-    // БЛОК 11. ПОДКЛЮЧАЕМ КНОПКИ
+    // БЛОК 12. ПОДКЛЮЧАЕМ КНОПКИ
     // ============================================================
-    document.getElementById('connectBtn').onclick = () => {
-      saveSettings({
-        owner: document.getElementById('ownerInput').value.trim(),
-        repo: document.getElementById('repoInput').value.trim(),
-        token: document.getElementById('tokenInput').value.trim(),
-      });
+    $('connectBtn').onclick = () => {
+      const s = {
+        owner: $('ownerInput').value.trim(),
+        repo: $('repoInput').value.trim(),
+        token: $('tokenInput').value.trim(),
+      };
+      // НОВОЕ: не пускаем дальше с пустыми полями
+      if (!s.owner || !s.repo || !s.token) { setStatus('Заполни все три поля', true); return; }
+      saveSettings(s);
+      setStatus('Подключаюсь…');
       connect();
     };
-    document.getElementById('settingsBtn').onclick = showSettings;
-    document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
-    document.getElementById('importInput').onchange = (e) => { importExport(e.target.files); e.target.value = ''; };
-    document.getElementById('backupBtn').onclick = downloadBackup;
 
-    document.getElementById('tabSort').onclick = () => switchTab('sort');
-    document.getElementById('tabLib').onclick = () => switchTab('lib');
+    $('menuBtn').onclick = () => $('menu').classList.toggle('hidden');
+    $('settingsBtn').onclick = () => { $('menu').classList.add('hidden'); showSettings(); };
+    $('importBtn').onclick = () => $('importInput').click();
+    $('importInput').onchange = (e) => { importExport(e.target.files); e.target.value = ''; };
+    $('backupBtn').onclick = downloadBackup;
 
-    document.getElementById('link').onclick = (e) => {
+    $('tabSort').onclick = () => switchTab('sort');
+    $('tabLib').onclick = () => switchTab('lib');
+
+    // Подпись: тап — развернуть или свернуть
+    $('caption').onclick = () => $('caption').classList.toggle('open-full');
+
+    $('link').onclick = (e) => {
       e.preventDefault();
-      window.open(refs[current].url, 'insta', 'width=430,height=820');
+      // На телефоне открываем как обычно (там Инстаграм сам откроется),
+      // на компьютере — маленьким окошком рядом
+      if (window.innerWidth <= 760) window.open(refs[current].url, '_blank');
+      else window.open(refs[current].url, 'insta', 'width=430,height=820');
     };
-    document.getElementById('prevBtn').onclick = () => go(-1);
-    document.getElementById('nextBtn').onclick = () => go(1);
-    document.getElementById('nextUntaggedBtn').onclick = goToNextUntagged;
+    $('prevBtn').onclick = () => go(-1);
+    $('nextBtn').onclick = () => go(1);
+    $('nextUntaggedBtn').onclick = goToNextUntagged;
 
-    document.getElementById('note').addEventListener('input', (e) => {
-      refs[current].note = e.target.value;
-      changed();
-    });
+    $('note').addEventListener('input', (e) => { refs[current].note = e.target.value; changed(); });
 
-    document.getElementById('newTag').addEventListener('keydown', (e) => {
+    $('newTag').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       const tag = e.target.value.trim().toLowerCase();
       if (tag && !refs[current].tags.includes(tag)) { refs[current].tags.push(tag); changed(); }
@@ -554,30 +717,25 @@
       showCard();
     });
 
-    document.getElementById('search').addEventListener('input', () => { shown = 24; showLibrary(); });
-    document.getElementById('moreBtn').onclick = () => { shown += 24; showLibrary(); };
+    $('search').addEventListener('input', () => { shown = 24; showLibrary(); });
+    $('moreBtn').onclick = () => { shown += 24; showLibrary(); };
 
     document.addEventListener('keydown', (e) => {
       const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
-      if (refs.length === 0 || typing || document.getElementById('sortView').classList.contains('hidden')) return;
+      if (refs.length === 0 || typing || $('sortView').classList.contains('hidden')) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     });
 
-    // Не дать закрыть вкладку, пока изменения не ушли на GitHub
-    window.addEventListener('beforeunload', (e) => {
-      if (dirty || saving) e.preventDefault();
-    });
+    window.addEventListener('beforeunload', (e) => { if (dirty || saving) e.preventDefault(); });
 
-    // Вернулась на вкладку (например, с телефона на комп) — подтянуть свежую версию,
-    // если здесь нет несохранённых изменений
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !dirty && !saving && getSettings()) connect();
     });
 
-    // ЗАПУСК: есть настройки — подключаемся, нет — показываем форму
+    // ЗАПУСК
     if (getSettings() && getSettings().token) connect();
-    else { setStatus('Подключи базу'); showSettings(); }
+    else { setStatus('Подключи базу, чтобы начать'); showSettings(); }
   </script>
 </body>
 </html>
