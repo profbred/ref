@@ -8,59 +8,58 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <meta name="theme-color" content="#8fb8ea">
+  <meta name="theme-color" content="#c2337f">
   <meta name="apple-mobile-web-app-capable" content="yes">
-
-  <!-- Пиксельный шрифт только для заголовков окон -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&display=swap" rel="stylesheet">
 
   <style>
     /* ============================================================
-       ПАЛИТРА: розовый Windows 98 на зернистом небе.
-       Все цвета здесь — поменяешь тут, поменяется везде.
+       ШРИФТ: Terminus (под именем Terminess, лицензия SIL OFL).
+       Файлы лежат рядом с index.html — интернет-шрифты не нужны.
+       ============================================================ */
+    @font-face { font-family: 'Terminus'; src: url('terminus.woff2') format('woff2'); font-weight: 400; }
+    @font-face { font-family: 'Terminus'; src: url('terminus-bold.woff2') format('woff2'); font-weight: 700; }
+
+    /* ============================================================
+       ПАЛИТРА: розовый Windows 98 на зернистом небе
        ============================================================ */
     :root {
       --sky-top: #7fb0e8;
       --sky-low: #d6e7fa;
       --face: #f4dbe8;         /* «пластик» окон и кнопок */
-      --hi: #fff6fb;           /* светлая грань объёма */
+      --hi: #fff6fb;           /* светлая грань */
       --mid: #d8a9c2;          /* средняя тень */
       --dark: #7a4262;         /* тёмная грань */
       --title-a: #c2337f;      /* заголовок окна, слева */
       --title-b: #f19bc9;      /* заголовок окна, справа */
       --pressed: #ffc3df;      /* нажатая кнопка (включённый тег) */
-      --ink: #2b1a24;          /* текст */
-      --soft-ink: #7d5f70;     /* второстепенный текст */
+      --ink: #2b1a24;
+      --soft-ink: #7d5f70;
       --error: #b0103f;
-      --ui: Tahoma, Verdana, 'Segoe UI', sans-serif;
-      --pixel: 'Pixelify Sans', Tahoma, monospace;
+      --font: 'Terminus', 'Courier New', monospace;
+      --dock: 0px;             /* высота нижней панели на телефоне (считает JS) */
     }
 
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body {
-      font: 15px/1.45 var(--ui);
+      font: 16px/1.4 var(--font);
       color: var(--ink);
-      min-height: 100vh;
       background: linear-gradient(180deg, var(--sky-top) 0%, #a9cbf2 45%, var(--sky-low) 100%) fixed;
-      padding: 16px 16px 90px;
+      padding: 16px;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: none;
     }
-    /* Зерно поверх неба */
-    body::before {
-      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
-      mix-blend-mode: overlay;
+    body::before {   /* зерно поверх неба */
+      content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .55; mix-blend-mode: overlay;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
     .hidden { display: none !important; }
     button, input, textarea { font: inherit; color: inherit; }
+    u { text-decoration-thickness: 1px; text-underline-offset: 2px; }
 
     /* ============================================================
-       ДЕТАЛИ WINDOWS 98
-       Объём делается тенями внутри элемента: светлая грань сверху-слева,
-       тёмная снизу-справа — кнопка «выпуклая». Наоборот — «вдавленная».
+       ОБЪЁМ WINDOWS 98: светлая грань сверху-слева и тёмная
+       снизу-справа = «выпуклое». Наоборот = «вдавленное».
        ============================================================ */
     .raised {
       background: var(--face);
@@ -72,10 +71,8 @@
       box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi),
                   inset 2px 2px var(--dark), inset -2px -2px #fdeaf4;
     }
-
     .btn {
-      border: 0; cursor: pointer; padding: 7px 14px; min-height: 34px;
-      background: var(--face);
+      border: 0; cursor: pointer; padding: 6px 12px; min-height: 32px; background: var(--face);
       box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi),
                   inset -2px -2px var(--mid), inset 2px 2px #fdeaf4;
     }
@@ -85,171 +82,250 @@
     }
     .btn.on { background: var(--pressed); }
     .btn:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
+    .btn .key { color: var(--soft-ink); font-size: 12px; margin-right: 4px; }
 
-    /* Окно */
-    .win { position: relative; z-index: 1; padding: 3px; max-width: 1000px; margin: 0 auto 16px; }
+    /* ---------- Окно ---------- */
+    .win { position: relative; padding: 3px; margin: 0 auto; max-width: 1280px; }
     .titlebar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 3px 4px 3px 8px; color: #fff;
-      background: linear-gradient(90deg, var(--title-a), var(--title-b));
-      font: 500 15px/1.4 var(--pixel); letter-spacing: .02em;
+      display: flex; align-items: center; gap: 6px; padding: 3px 3px 3px 8px; color: #fff;
+      background: linear-gradient(90deg, var(--title-a), var(--title-b)); font-weight: 700;
     }
-    .titlebar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .titlebar .x { width: 22px; height: 20px; min-height: 0; padding: 0; font: 13px/1 var(--ui); color: var(--ink); }
+    .titlebar .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ctl { width: 24px; height: 22px; min-height: 0; padding: 0; line-height: 1; color: var(--ink); font-weight: 700; }
 
     .menubar { display: flex; gap: 2px; padding: 3px 2px; position: relative; }
-    .menubar .item { background: none; border: 0; padding: 4px 10px; cursor: pointer; }
+    .menubar .item { background: none; border: 0; padding: 3px 10px; cursor: pointer; }
     .menubar .item.active, .menubar .item:hover { background: var(--title-a); color: #fff; }
-    .dropdown { position: absolute; top: 100%; z-index: 10; min-width: 240px; padding: 3px; }
-    .dropdown button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 14px; cursor: pointer; }
+    .dropdown { position: absolute; top: 100%; z-index: 30; min-width: 260px; padding: 3px; }
+    .dropdown button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 14px; cursor: pointer; }
     .dropdown button:hover { background: var(--title-a); color: #fff; }
+    .dropdown hr { border: 0; border-top: 1px solid var(--mid); border-bottom: 1px solid var(--hi); margin: 3px 2px; }
 
-    .content { padding: 10px; }
     .statusbar { display: flex; gap: 3px; padding: 2px; }
-    .statusbar .cell { padding: 3px 8px; font-size: 13px; color: var(--soft-ink); background: var(--face);
+    .cell { padding: 2px 8px; font-size: 14px; color: var(--soft-ink); white-space: nowrap;
       box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi); }
-    .statusbar .cell.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .statusbar .cell.error { color: var(--error); white-space: normal; }
+    .cell.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .cell.error { color: var(--error); white-space: normal; }
 
-    /* ---------- Разбор ---------- */
-    .card { display: flex; gap: 14px; align-items: flex-start; }
-    .post { width: 400px; flex-shrink: 0; padding: 2px; }
-    .post iframe { display: block; width: 100%; height: 620px; border: 0; background: #fff; }
-    .post .nopost { height: 200px; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--soft-ink); }
-    .side { flex: 1; min-width: 0; }
-
-    .label { font-size: 13px; color: var(--soft-ink); margin: 12px 0 4px; }
-    .label:first-child { margin-top: 0; }
-    .caption {
-      padding: 8px 10px; white-space: pre-wrap; font-size: 14px; cursor: pointer;
-      max-height: 6.2em; overflow: hidden;
-    }
-    .caption.full { max-height: none; }
-    .note { display: block; width: 100%; min-height: 70px; padding: 8px 10px; border: 0; resize: vertical; }
-    .note:focus, .newtag:focus, .field:focus, .search:focus { outline: 1px dotted var(--ink); outline-offset: -4px; }
-
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .newtag { margin-top: 8px; width: 220px; padding: 7px 10px; border: 0; }
-    .open { color: var(--title-a); }
-
-    /* ---------- Библиотека ---------- */
-    .search { width: 100%; padding: 8px 10px; border: 0; }
-    .found { font-size: 13px; color: var(--soft-ink); margin: 8px 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 10px; }
-    .grid .win { margin: 0; }
-    .grid iframe { display: block; width: 100%; height: 440px; border: 0; }
-    .grid .meta { padding: 8px 6px 4px; font-size: 13px; }
-    .grid .meta .t { color: var(--title-a); margin: 4px 0 8px; }
-
-    /* ---------- Настройки ---------- */
-    .dialog { max-width: 440px; }
-    .field { width: 100%; padding: 7px 10px; border: 0; }
-
-    /* ---------- Панель задач ---------- */
-    .taskbar {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-      display: flex; align-items: center; gap: 6px;
-      padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
-      background: var(--face); box-shadow: inset 0 1px var(--hi), inset 0 2px #fdeaf4, 0 -1px var(--mid);
-    }
-    .taskbar .grow { flex: 1; }
-    .tray { padding: 6px 10px; font-size: 13px; white-space: nowrap;
-      box-shadow: inset 1px 1px var(--mid), inset -1px -1px var(--hi); }
+    /* Полоска прогресса как в Windows 98: розовые квадратики */
+    .progress { width: 160px; height: 20px; padding: 2px; flex-shrink: 0; }
+    .progress { display: block; }
+    .progress .fill { display: block; height: 100%;
+      background: repeating-linear-gradient(90deg, var(--title-a) 0 8px, transparent 8px 10px); }
 
     /* ============================================================
-       ТЕЛЕФОН
+       РАЗБОР — компьютер: окно на всю высоту, пост слева,
+       всё остальное справа, кнопки ◄ ► внутри окна
+       ============================================================ */
+    #mainWin { display: flex; flex-direction: column; height: calc(100vh - 32px); }
+    .content { flex: 1; min-height: 0; padding: 8px; }
+    #sortView { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 12px; }
+    .post { padding: 2px; min-height: 0; }
+    .post iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+    .post .nopost { height: 100%; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--soft-ink); }
+    .side { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding-right: 4px; }
+
+    .label { font-size: 14px; color: var(--soft-ink); margin: 10px 0 4px; }
+    .label:first-child { margin-top: 0; }
+    .caption { padding: 6px 10px; white-space: pre-wrap; font-size: 15px; cursor: pointer; max-height: 7.2em; overflow: hidden; }
+    .caption.full { max-height: none; }
+    .note { display: block; width: 100%; min-height: 64px; padding: 6px 10px; border: 0; resize: vertical; }
+    .note:focus, .newtag:focus, .field:focus, .search:focus { outline: 1px dotted var(--ink); outline-offset: -4px; }
+    .addnote { align-self: flex-start; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .newtag { margin-top: 8px; width: 240px; padding: 6px 10px; border: 0; }
+    .nav { display: flex; gap: 6px; margin-top: auto; padding-top: 14px; }
+    .nav .spacer { flex: 1; }
+
+    /* ---------- Библиотека ---------- */
+    #libView { overflow-y: auto; }
+    .search { width: 100%; padding: 7px 10px; border: 0; }
+    .found { font-size: 14px; color: var(--soft-ink); margin: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
+    .grid iframe { display: block; width: 100%; height: 420px; border: 0; }
+    .grid .meta { padding: 8px 6px 6px; font-size: 14px; }
+    .grid .meta .t { color: var(--title-a); margin: 4px 0 8px; }
+    .grid .meta .row { display: flex; gap: 6px; }
+
+    /* ---------- Диалоги (подключение, теги, подтверждения) ---------- */
+    .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(127,176,232,.35); }
+    .dialog { width: 100%; max-width: 460px; max-height: 90vh; display: flex; flex-direction: column; }
+    .dialog .body { padding: 12px; overflow-y: auto; }
+    .dialog .actions { display: flex; justify-content: flex-end; gap: 6px; padding: 0 12px 12px; }
+    .field { width: 100%; padding: 6px 10px; border: 0; }
+    .tagrow { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .tagrow .field { flex: 1; }
+    .tagrow .count { width: 40px; text-align: right; color: var(--soft-ink); font-size: 14px; }
+
+    /* ---------- Нижняя панель (только телефон) ---------- */
+    .dock { display: none; }
+
+    /* ============================================================
+       ТЕЛЕФОН: окно на весь экран, теги и ◄ ► прилипают к низу
        ============================================================ */
     @media (max-width: 760px) {
-      body { padding: 8px 8px 84px; }
-      .card { flex-direction: column; }
-      .post { width: 100%; }
-      .post iframe { height: 58vh; min-height: 380px; }
-      .newtag { width: 100%; }
+      body { padding: 0; background: var(--face); }
+      body::before { display: none; }
+      .win { max-width: none; }
+      #mainWin { height: auto; min-height: 100vh; padding-bottom: var(--dock); }
+      .titlebar { position: sticky; top: 0; z-index: 20; }
+      #sortView { display: block; }
+      .post iframe { height: 62vh; min-height: 360px; }
+      .post .nopost { height: 200px; }
+      .side { overflow: visible; padding: 0; margin-top: 8px; }
+      .side .tags, .side .newtag, .side .tagslabel, .side .nav, .wide-status { display: none; }
       .grid { grid-template-columns: 1fr; }
-      .btn { min-height: 40px; }
-      .long { display: none; }
-      .tray { padding: 6px 8px; }
+
+      .dock {
+        display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      }
+      .dock .tags { max-height: 108px; overflow-y: auto; padding: 2px 0 6px; }
+      .dock .tags .btn { padding: 4px 9px; min-height: 30px; font-size: 15px; }
+      .dock .newtag { width: 100%; margin: 0 0 6px; }
+      .dock .bar { display: flex; gap: 6px; align-items: center; }
+      .dock .bar .btn { min-height: 40px; }
+      .dock .progress { flex: 1; width: auto; height: 26px; }
     }
-    @media (min-width: 761px) { .short { display: none; } }
   </style>
 </head>
 <body>
-
-  <!-- ===== ПОДКЛЮЧЕНИЕ ===== -->
-  <div class="win raised dialog hidden" id="settingsView">
-    <div class="titlebar"><span class="name">Подключение</span></div>
-    <div class="content">
-      <p style="margin:0 0 4px">База хранится в твоём репозитории на GitHub. Эти данные вводятся один раз на каждом устройстве и остаются только в этом браузере.</p>
-      <div class="label">Имя на GitHub</div>
-      <input class="field sunken" id="ownerInput" autocapitalize="off" autocomplete="off">
-      <div class="label">Репозиторий с базой</div>
-      <input class="field sunken" id="repoInput" autocapitalize="off" autocomplete="off">
-      <div class="label">Ключ доступа</div>
-      <input class="field sunken" id="tokenInput" type="password" placeholder="github_pat_…">
-      <p style="margin:14px 0 0; text-align:right"><button class="btn" id="connectBtn">Подключить</button></p>
-    </div>
-    <div class="statusbar"><span class="cell grow" id="settingsStatus">Заполни все три поля</span></div>
-  </div>
 
   <!-- ===== ГЛАВНОЕ ОКНО ===== -->
   <div class="win raised hidden" id="mainWin">
     <div class="titlebar">
       <span class="name" id="winTitle">refs</span>
+      <button class="btn ctl" id="openBtn" title="Открыть в Инстаграме">↗</button>
+      <button class="btn ctl" id="trashBtn" title="В корзину (Delete)">✕</button>
     </div>
 
     <div class="menubar">
-      <button class="item active" id="tabSort">Разбор</button>
-      <button class="item" id="tabLib">Библиотека</button>
-      <button class="item" id="fileBtn">Файл</button>
+      <button class="item active" id="tabSort"><u>Р</u>азбор</button>
+      <button class="item" id="tabLib"><u>Б</u>иблиотека</button>
+      <button class="item" id="fileBtn"><u>Ф</u>айл</button>
       <div class="dropdown raised hidden" id="fileMenu">
+        <button id="tagsBtn">Теги…</button>
+        <hr>
         <button id="importBtn">Добавить из выгрузки…</button>
         <button id="backupBtn">Скачать копию базы</button>
+        <hr>
         <button id="settingsBtn">Подключение…</button>
+        <button id="keysBtn">Горячие клавиши</button>
       </div>
     </div>
     <input type="file" id="importInput" accept=".json" multiple class="hidden">
 
     <!-- Разбор -->
     <div class="content" id="sortView">
-      <div class="card">
-        <div class="post sunken">
-          <iframe id="embed" loading="lazy" title="Пост из Инстаграма"></iframe>
-          <div class="nopost hidden" id="noembed">Сторис не показываются внутри окна. Открой её в Инстаграме.</div>
-        </div>
-        <div class="side" id="side">
-          <div class="label"><span id="when"></span>, <a class="open" id="link" href="#">открыть в Инстаграме</a></div>
-          <div class="caption sunken" id="caption" title="Нажми, чтобы развернуть"></div>
+      <div class="post sunken">
+        <iframe id="embed" title="Пост из Инстаграма"></iframe>
+        <div class="nopost hidden" id="noembed">Сторис не показываются внутри окна. Открой её кнопкой ↗</div>
+      </div>
+      <div class="side" id="side">
+        <div class="caption sunken" id="caption" title="Нажми, чтобы развернуть"></div>
+        <button class="btn addnote" id="addNoteBtn">+ комментарий</button>
+        <div id="noteBox">
           <div class="label">Комментарий</div>
           <textarea class="note sunken" id="note"></textarea>
-          <div class="label">Теги</div>
-          <div class="tags" id="tags"></div>
-          <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done">
+        </div>
+        <div class="label tagslabel">Теги</div>
+        <div class="tags" id="tags"></div>
+        <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done">
+        <div class="nav">
+          <button class="btn" id="prevBtn" title="←">◄</button>
+          <button class="btn" id="nextBtn" title="→">►</button>
+          <span class="spacer"></span>
+          <button class="btn" id="nextUntaggedBtn" title="N">К <u>н</u>еразобранному</button>
         </div>
       </div>
     </div>
 
     <!-- Библиотека -->
     <div class="content hidden" id="libView">
-      <input class="search sunken" id="search" placeholder="Искать в комментариях, подписях, авторах">
+      <input class="search sunken" id="search" placeholder="Искать в комментариях, подписях, авторах   ( / )">
       <div class="label">Теги</div>
       <div class="tags" id="libTags"></div>
-      <div class="found" id="libStats"></div>
+      <div class="found">
+        <span id="libStats"></span>
+        <button class="btn" id="trashViewBtn">Корзина</button>
+      </div>
       <div class="grid" id="grid"></div>
       <p style="text-align:center"><button class="btn hidden" id="moreBtn">Показать ещё</button></p>
     </div>
 
     <div class="statusbar">
       <span class="cell grow" id="status">Загружаю…</span>
+      <span class="cell wide-status" id="dateCell"></span>
+      <span class="cell wide-status" id="countCell"></span>
+      <span class="progress sunken wide-status"><span class="fill" id="progressFill"></span></span>
     </div>
   </div>
 
-  <!-- ===== ПАНЕЛЬ ЗАДАЧ ===== -->
-  <div class="taskbar hidden" id="taskbar">
-    <button class="btn" id="prevBtn" aria-label="Предыдущий">◄</button>
-    <button class="btn" id="nextUntaggedBtn"><span class="long">К неразобранному</span><span class="short">Без тегов</span></button>
-    <button class="btn" id="nextBtn" aria-label="Следующий">►</button>
-    <span class="grow"></span>
-    <span class="tray" id="tray"></span>
+  <!-- ===== НИЖНЯЯ ПАНЕЛЬ ТЕЛЕФОНА ===== -->
+  <div class="dock raised hidden" id="dock">
+    <div id="dockTagsWrap">
+      <div class="tags" id="dockTags"></div>
+      <input class="newtag sunken" id="dockNewTag" placeholder="новый тег и Enter" enterkeyhint="done">
+    </div>
+    <div class="bar">
+      <button class="btn" id="dPrev">◄</button>
+      <span class="progress sunken"><span class="fill" id="dockFill"></span></span>
+      <button class="btn" id="dUntagged">Без тегов</button>
+      <button class="btn" id="dNext">►</button>
+    </div>
+  </div>
+
+  <!-- ===== ДИАЛОГИ ===== -->
+  <div class="overlay hidden" id="settingsView">
+    <div class="win raised dialog">
+      <div class="titlebar"><span class="name">Подключение</span></div>
+      <div class="body">
+        <p style="margin:0 0 4px">База хранится в твоём репозитории на GitHub. Эти данные вводятся один раз на каждом устройстве и остаются только в этом браузере.</p>
+        <div class="label">Имя на GitHub</div>
+        <input class="field sunken" id="ownerInput" autocapitalize="off" autocomplete="off">
+        <div class="label">Репозиторий с базой</div>
+        <input class="field sunken" id="repoInput" autocapitalize="off" autocomplete="off">
+        <div class="label">Ключ доступа</div>
+        <input class="field sunken" id="tokenInput" type="password" placeholder="github_pat_…">
+      </div>
+      <div class="actions"><button class="btn" id="connectBtn">Подключить</button></div>
+      <div class="statusbar"><span class="cell grow" id="settingsStatus">Заполни все три поля</span></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="tagsView">
+    <div class="win raised dialog">
+      <div class="titlebar"><span class="name">Теги</span><button class="btn ctl" id="tagsClose">✕</button></div>
+      <div class="body">
+        <p style="margin:0 0 10px">Переименуй тег и нажми Enter. Если такой тег уже есть, они объединятся. ✕ убирает тег из всех рефов.</p>
+        <div id="tagList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="askView">
+    <div class="win raised dialog">
+      <div class="titlebar"><span class="name" id="askTitle">Внимание</span></div>
+      <div class="body" id="askText"></div>
+      <div class="actions"><button class="btn" id="askNo">Отмена</button><button class="btn" id="askYes">Да</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="keysView">
+    <div class="win raised dialog">
+      <div class="titlebar"><span class="name">Горячие клавиши</span><button class="btn ctl" id="keysClose">✕</button></div>
+      <div class="body">
+        ← →  листать<br>
+        1–9, 0  включить тег под этим номером<br>
+        N  к неразобранному<br>
+        Delete  в корзину<br>
+        C  комментарий<br>
+        T  новый тег<br>
+        /  поиск в библиотеке<br>
+        Esc  закрыть окно или выйти из поля
+      </div>
+    </div>
   </div>
 
   <script>
@@ -290,24 +366,42 @@
 
     // ============================================================
     // БЛОК 2. СОСТОЯНИЕ
+    // НОВОЕ: у рефа может быть deleted: true — он в корзине.
+    // Мы его не стираем, чтобы при новой выгрузке он не вернулся.
     // ============================================================
     let refs = [];
     let current = 0;
     let sha = null;
     let firstLoad = true;
     let tab = 'sort';
+    let showTrash = false;
 
     const $ = (id) => document.getElementById(id);
+    const isPhone = () => window.innerWidth <= 760;
+    const alive = () => refs.filter(r => !r.deleted);
 
     function allTags() {
       const set = new Set();
-      for (const r of refs) for (const t of r.tags) set.add(t);
+      for (const r of alive()) for (const t of r.tags) set.add(t);
       return [...set].sort();
     }
 
     function setStatus(text, isError = false) {
       $('status').textContent = text;
       $('status').className = isError ? 'cell grow error' : 'cell grow';
+    }
+
+    // Окно-вопрос в стиле Windows. Возвращает true, если нажали «Да»
+    function ask(text, yes = 'Да', title = 'Внимание') {
+      return new Promise((resolve) => {
+        $('askTitle').textContent = title;
+        $('askText').textContent = text;
+        $('askYes').textContent = yes;
+        $('askView').classList.remove('hidden');
+        const done = (answer) => { $('askView').classList.add('hidden'); resolve(answer); };
+        $('askYes').onclick = () => done(true);
+        $('askNo').onclick = () => done(false);
+      });
     }
 
     // ============================================================
@@ -327,8 +421,6 @@
       $('tokenInput').value = s.token || '';
       $('settingsStatus').textContent = message || 'Заполни все три поля';
       $('settingsStatus').className = isError ? 'cell grow error' : 'cell grow';
-      $('mainWin').classList.add('hidden');
-      $('taskbar').classList.add('hidden');
       $('settingsView').classList.remove('hidden');
     }
 
@@ -440,6 +532,8 @@
 
     // ============================================================
     // БЛОК 7. ДОБАВИТЬ ИЗ ВЫГРУЗКИ
+    // Удалённые рефы тоже считаются «известными» — поэтому
+    // выброшенное в корзину обратно не приходит.
     // ============================================================
     async function importExport(files) {
       const known = new Set(refs.map(r => r.url));
@@ -466,23 +560,50 @@
       return new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
-    function updateTray() {
-      const done = refs.filter(x => x.tags.length > 0).length;
-      $('tray').textContent = window.innerWidth <= 760
-        ? `${current + 1}/${refs.length}`
-        : `${current + 1} из ${refs.length}, разобрано ${done}`;
+    function updateProgress() {
+      const list = alive();
+      const done = list.filter(x => x.tags.length > 0).length;
+      const pos = list.indexOf(refs[current]) + 1;
+      // хотя бы один квадратик, если что-то уже разобрано
+      const pct = list.length ? Math.max(Math.round(done / list.length * 100), done ? 6 : 0) : 0;
+      $('countCell').textContent = `${pos} из ${list.length}, разобрано ${done}`;
+      $('progressFill').style.width = pct + '%';
+      $('dockFill').style.width = pct + '%';
+      $('dockFill').parentElement.title = `разобрано ${done} из ${list.length}`;
+    }
+
+    // Кнопки тегов рисуются в двух местах: справа на компе и в нижней панели на телефоне
+    function drawTagButtons(box) {
+      const r = refs[current];
+      box.innerHTML = '';
+      allTags().forEach((tag, i) => {
+        const btn = document.createElement('button');
+        btn.className = r.tags.includes(tag) ? 'btn on' : 'btn';
+        if (i < 10 && !isPhone()) {          // номер для клавиатуры: 1…9, потом 0
+          const key = document.createElement('span');
+          key.className = 'key';
+          key.textContent = (i + 1) % 10;
+          btn.appendChild(key);
+        }
+        btn.appendChild(document.createTextNode(tag));
+        btn.onclick = () => toggleTag(tag);
+        box.appendChild(btn);
+      });
     }
 
     function showCard() {
       const r = refs[current];
+      if (!r) return;
       $('winTitle').textContent = `@${r.author}.${r.type}`;
-      updateTray();
+      $('dateCell').textContent = formatDate(r.date);
+      updateProgress();
 
-      $('link').href = r.url;
-      $('when').textContent = formatDate(r.date);
-      $('caption').textContent = r.caption || 'Без подписи';
+      $('caption').textContent = r.caption;
+      $('caption').classList.toggle('hidden', !r.caption);   // нет подписи — нет окошка
       $('caption').classList.remove('full');
       $('note').value = r.note;
+      $('noteBox').classList.toggle('hidden', !r.note);       // комментарий свёрнут, если пустой
+      $('addNoteBtn').classList.toggle('hidden', !!r.note);
 
       if (r.type === 'story') {
         $('embed').classList.add('hidden');
@@ -494,28 +615,40 @@
         if ($('embed').src !== src) $('embed').src = src;
       }
 
-      const box = $('tags');
-      box.innerHTML = '';
-      for (const tag of allTags()) {
-        const btn = document.createElement('button');
-        btn.textContent = tag;
-        btn.className = r.tags.includes(tag) ? 'btn on' : 'btn';
-        btn.onclick = () => toggleTag(tag);
-        box.appendChild(btn);
-      }
+      drawTagButtons($('tags'));
+      drawTagButtons($('dockTags'));
     }
 
     function toggleTag(tag) {
       const r = refs[current];
       if (r.tags.includes(tag)) r.tags = r.tags.filter(t => t !== tag);
       else r.tags.push(tag);
+      if (navigator.vibrate) navigator.vibrate(8);    // лёгкий «клик» на Android
       changed();
       showCard();
     }
 
-    function go(step) {
+    function addTag(input) {
+      const tag = input.value.trim().toLowerCase();
+      if (tag && !refs[current].tags.includes(tag)) { refs[current].tags.push(tag); changed(); }
+      input.value = '';
+      showCard();
+    }
+
+    // Следующий живой (не удалённый) реф в нужную сторону
+    function step(from, dir) {
+      for (let i = 1; i <= refs.length; i++) {
+        const idx = (from + dir * i + refs.length * i) % refs.length;
+        if (!refs[idx].deleted) return idx;
+      }
+      return -1;
+    }
+
+    function go(dir) {
       if (tab !== 'sort') switchTab('sort');
-      current = (current + step + refs.length) % refs.length;
+      const idx = step(current, dir);
+      if (idx === -1) return;
+      current = idx;
       showCard();
       window.scrollTo({ top: 0 });
     }
@@ -523,7 +656,7 @@
     function findUntagged(from) {
       for (let i = 0; i < refs.length; i++) {
         const idx = (from + i) % refs.length;
-        if (refs[idx].tags.length === 0) return idx;
+        if (!refs[idx].deleted && refs[idx].tags.length === 0) return idx;
       }
       return -1;
     }
@@ -537,8 +670,20 @@
       window.scrollTo({ top: 0 });
     }
 
+    // В корзину: помечаем и сразу переходим к следующему
+    function trashCurrent() {
+      if (tab !== 'sort' || !refs[current]) return;
+      refs[current].deleted = true;
+      changed();
+      setStatus('Отправлено в корзину. Вернуть можно в Библиотеке → Корзина');
+      const idx = step(current, 1);
+      if (idx === -1) { render(); return; }
+      current = idx;
+      showCard();
+    }
+
     // ============================================================
-    // БЛОК 9. СВАЙП (телефон) — без изменений
+    // БЛОК 9. СВАЙП (телефон)
     // ============================================================
     let touchX = null, touchY = null;
     $('side').addEventListener('touchstart', (e) => {
@@ -554,21 +699,32 @@
     });
 
     // ============================================================
-    // БЛОК 10. БИБЛИОТЕКА
-    // Каждый найденный реф — маленькое окно.
+    // БЛОК 10. БИБЛИОТЕКА И КОРЗИНА
     // ============================================================
     let selectedTags = [];
     let shown = 24;
 
     function matches(r, query) {
+      if (showTrash !== !!r.deleted) return false;
       for (const t of selectedTags) if (!r.tags.includes(t)) return false;
       if (!query) return true;
       return (r.note + ' ' + r.caption + ' ' + r.author + ' ' + r.tags.join(' ')).toLowerCase().includes(query);
     }
 
+    function smallButton(text, onclick) {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = text;
+      b.onclick = onclick;
+      return b;
+    }
+
     function showLibrary() {
       const query = $('search').value.trim().toLowerCase();
-      $('winTitle').textContent = 'библиотека';
+      const trashCount = refs.filter(r => r.deleted).length;
+      $('winTitle').textContent = showTrash ? 'корзина' : 'библиотека';
+      $('trashViewBtn').textContent = showTrash ? 'Назад к библиотеке' : `Корзина (${trashCount})`;
+      updateProgress();
 
       const tagBox = $('libTags');
       tagBox.innerHTML = '';
@@ -586,15 +742,15 @@
       }
 
       const found = refs.filter(r => matches(r, query));
-      $('libStats').textContent = allTags().length === 0
-        ? 'Тегов пока нет. Расставь их во вкладке «Разбор»'
-        : `Найдено: ${found.length}`;
+      $('libStats').textContent = `Найдено: ${found.length}`;
 
       const grid = $('grid');
       grid.innerHTML = '';
       for (const r of found.slice(0, shown)) {
         const win = document.createElement('div');
         win.className = 'win raised';
+        win.style.margin = '0';
+        win.style.maxWidth = 'none';
 
         const title = document.createElement('div');
         title.className = 'titlebar';
@@ -607,8 +763,7 @@
         if (r.type !== 'story') {
           const box = document.createElement('div');
           box.className = 'sunken';
-          box.style.padding = '2px';
-          box.style.margin = '6px 6px 0';
+          box.style.cssText = 'padding:2px;margin:6px 6px 0';
           const frame = document.createElement('iframe');
           frame.loading = 'lazy';
           frame.src = r.url + 'embed/';
@@ -623,11 +778,14 @@
         const tags = document.createElement('div');
         tags.className = 't';
         tags.textContent = r.tags.join(', ');
-        const open = document.createElement('button');
-        open.className = 'btn';
-        open.textContent = 'Открыть в разборе';
-        open.onclick = () => { current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); };
-        meta.append(note, tags, open);
+        const row = document.createElement('div');
+        row.className = 'row';
+        if (r.deleted) {
+          row.appendChild(smallButton('Вернуть', () => { r.deleted = false; changed(); showLibrary(); }));
+        } else {
+          row.appendChild(smallButton('Открыть в разборе', () => { current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); }));
+        }
+        meta.append(note, tags, row);
         win.appendChild(meta);
         grid.appendChild(win);
       }
@@ -635,7 +793,64 @@
     }
 
     // ============================================================
-    // БЛОК 11. ВКЛАДКИ, ОТРИСОВКА, ПОДКЛЮЧЕНИЕ
+    // БЛОК 11. УПРАВЛЕНИЕ ТЕГАМИ
+    // Переименовать: меняем тег во всех рефах. Если новое имя уже
+    // есть — теги сливаются в один. Удалить: убираем из всех рефов.
+    // ============================================================
+    function showTagManager() {
+      $('fileMenu').classList.add('hidden');
+      const list = $('tagList');
+      list.innerHTML = '';
+      const tags = allTags();
+      if (tags.length === 0) list.textContent = 'Тегов пока нет.';
+      for (const tag of tags) {
+        const row = document.createElement('div');
+        row.className = 'tagrow';
+        const input = document.createElement('input');
+        input.className = 'field sunken';
+        input.value = tag;
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') renameTag(tag, input.value); });
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = refs.filter(r => r.tags.includes(tag)).length;
+        const del = document.createElement('button');
+        del.className = 'btn ctl';
+        del.textContent = '✕';
+        del.title = 'Удалить тег';
+        del.onclick = () => deleteTag(tag);
+        row.append(input, count, del);
+        list.appendChild(row);
+      }
+      $('tagsView').classList.remove('hidden');
+    }
+
+    function renameTag(oldName, newName) {
+      newName = newName.trim().toLowerCase();
+      if (!newName || newName === oldName) return;
+      for (const r of refs) {
+        if (!r.tags.includes(oldName)) continue;
+        r.tags = r.tags.filter(t => t !== oldName);
+        if (!r.tags.includes(newName)) r.tags.push(newName);
+      }
+      selectedTags = selectedTags.map(t => t === oldName ? newName : t);
+      changed();
+      showTagManager();
+      refresh();
+    }
+
+    async function deleteTag(tag) {
+      const n = refs.filter(r => r.tags.includes(tag)).length;
+      const ok = await ask(`Убрать тег «${tag}» из ${n} реф(ов)? Сами рефы останутся.`, 'Удалить');
+      if (!ok) return;
+      for (const r of refs) r.tags = r.tags.filter(t => t !== tag);
+      selectedTags = selectedTags.filter(t => t !== tag);
+      changed();
+      showTagManager();
+      refresh();
+    }
+
+    // ============================================================
+    // БЛОК 12. ВКЛАДКИ, ОТРИСОВКА, ПОДКЛЮЧЕНИЕ
     // ============================================================
     function switchTab(name) {
       tab = name;
@@ -643,27 +858,31 @@
       $('libView').classList.toggle('hidden', name !== 'lib');
       $('tabSort').classList.toggle('active', name === 'sort');
       $('tabLib').classList.toggle('active', name === 'lib');
-      if (name === 'sort') showCard(); else showLibrary();
+      $('openBtn').classList.toggle('hidden', name !== 'sort');
+      $('trashBtn').classList.toggle('hidden', name !== 'sort');
+      $('dockTagsWrap').classList.toggle('hidden', name !== 'sort');
+      refresh();
+      measureDock();
     }
 
-    // Показать главное окно в нужном состоянии
+    function refresh() {
+      if (tab === 'sort') showCard(); else showLibrary();
+    }
+
     function render() {
-      $('settingsView').classList.add('hidden');
       $('mainWin').classList.remove('hidden');
-      if (refs.length === 0) {
-        $('sortView').classList.add('hidden');
-        $('libView').classList.add('hidden');
-        $('taskbar').classList.add('hidden');
+      if (alive().length === 0) {
+        ['sortView', 'libView', 'dock'].forEach(id => $(id).classList.add('hidden'));
         $('winTitle').textContent = 'refs';
         return;
       }
       if (firstLoad) {
         const idx = findUntagged(0);
-        current = idx === -1 ? 0 : idx;
+        current = idx === -1 ? step(-1, 1) : idx;
         firstLoad = false;
       }
-      if (current >= refs.length) current = 0;
-      $('taskbar').classList.remove('hidden');
+      if (!refs[current] || refs[current].deleted) current = step(current, 1);
+      $('dock').classList.remove('hidden');
       switchTab(tab);
     }
 
@@ -671,23 +890,29 @@
       try {
         const result = await loadFromGitHub();
         blocked = false;
+        $('settingsView').classList.add('hidden');
         if (result === 'empty') setStatus('База пока пустая. Файл → Добавить из выгрузки');
-        else setStatus(`В базе ${refs.length} рефов`);
+        else setStatus('Готово');
         render();
       } catch (err) {
         showSettings(err.message, true);
       }
     }
 
+    // Нижняя панель на телефоне закрывает конец страницы — запоминаем её высоту,
+    // чтобы добавить столько же отступа снизу
+    function measureDock() {
+      const h = isPhone() && !$('dock').classList.contains('hidden') ? $('dock').offsetHeight : 0;
+      document.documentElement.style.setProperty('--dock', h + 'px');
+    }
+    new ResizeObserver(measureDock).observe($('dock'));
+    window.addEventListener('resize', () => { measureDock(); if (refs.length) refresh(); });
+
     // ============================================================
-    // БЛОК 12. ПОДКЛЮЧАЕМ КНОПКИ
+    // БЛОК 13. КНОПКИ
     // ============================================================
     $('connectBtn').onclick = () => {
-      const s = {
-        owner: $('ownerInput').value.trim(),
-        repo: $('repoInput').value.trim(),
-        token: $('tokenInput').value.trim(),
-      };
+      const s = { owner: $('ownerInput').value.trim(), repo: $('repoInput').value.trim(), token: $('tokenInput').value.trim() };
       if (!s.owner || !s.repo || !s.token) {
         $('settingsStatus').textContent = 'Заполни все три поля';
         $('settingsStatus').className = 'cell grow error';
@@ -699,50 +924,78 @@
       connect();
     };
 
-    // Меню «Файл»: открыть или закрыть; клик мимо — закрыть
     $('fileBtn').onclick = (e) => { e.stopPropagation(); $('fileMenu').classList.toggle('hidden'); };
     document.addEventListener('click', () => $('fileMenu').classList.add('hidden'));
+    $('tagsBtn').onclick = showTagManager;
+    $('tagsClose').onclick = () => $('tagsView').classList.add('hidden');
     $('importBtn').onclick = () => $('importInput').click();
     $('importInput').onchange = (e) => { importExport(e.target.files); e.target.value = ''; };
     $('backupBtn').onclick = downloadBackup;
     $('settingsBtn').onclick = () => showSettings();
+    $('keysBtn').onclick = () => $('keysView').classList.remove('hidden');
+    $('keysClose').onclick = () => $('keysView').classList.add('hidden');
 
-    $('tabSort').onclick = () => { if (refs.length) switchTab('sort'); };
-    $('tabLib').onclick = () => { if (refs.length) switchTab('lib'); };
+    $('tabSort').onclick = () => { if (alive().length) switchTab('sort'); };
+    $('tabLib').onclick = () => { if (alive().length) switchTab('lib'); };
+    $('trashViewBtn').onclick = () => { showTrash = !showTrash; shown = 24; showLibrary(); };
 
     $('caption').onclick = () => $('caption').classList.toggle('full');
+    $('addNoteBtn').onclick = () => {
+      $('addNoteBtn').classList.add('hidden');
+      $('noteBox').classList.remove('hidden');
+      $('note').focus();
+    };
 
-    $('link').onclick = (e) => {
-      e.preventDefault();
-      if (window.innerWidth <= 760) window.open(refs[current].url, '_blank');
+    $('openBtn').onclick = () => {
+      if (isPhone()) window.open(refs[current].url, '_blank');
       else window.open(refs[current].url, 'insta', 'width=430,height=820');
     };
+    $('trashBtn').onclick = trashCurrent;
+
     $('prevBtn').onclick = () => go(-1);
     $('nextBtn').onclick = () => go(1);
     $('nextUntaggedBtn').onclick = goToNextUntagged;
+    $('dPrev').onclick = () => go(-1);
+    $('dNext').onclick = () => go(1);
+    $('dUntagged').onclick = goToNextUntagged;
 
     $('note').addEventListener('input', (e) => { refs[current].note = e.target.value; changed(); });
-
-    $('newTag').addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      const tag = e.target.value.trim().toLowerCase();
-      if (tag && !refs[current].tags.includes(tag)) { refs[current].tags.push(tag); changed(); }
-      e.target.value = '';
-      showCard();
-    });
+    $('newTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
+    $('dockNewTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
 
     $('search').addEventListener('input', () => { shown = 24; showLibrary(); });
     $('moreBtn').onclick = () => { shown += 24; showLibrary(); };
 
+    // ============================================================
+    // БЛОК 14. ГОРЯЧИЕ КЛАВИШИ
+    // ============================================================
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['tagsView', 'keysView'].forEach(id => $(id).classList.add('hidden'));
+        if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) e.target.blur();
+        return;
+      }
       const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
-      if (refs.length === 0 || typing || tab !== 'sort') return;
+      const dialogOpen = ['settingsView', 'tagsView', 'askView'].some(id => !$(id).classList.contains('hidden'));
+      if (typing || dialogOpen || e.ctrlKey || e.metaKey || e.altKey || alive().length === 0) return;
+
+      if (e.key === '/') { e.preventDefault(); switchTab('lib'); $('search').focus(); return; }
+      if (tab !== 'sort') return;
+
       if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key === 'n' || e.key === 'N' || e.key === 'т' || e.key === 'Т') goToNextUntagged();
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); trashCurrent(); }
+      else if (e.key === 'c' || e.key === 'с') { e.preventDefault(); $('addNoteBtn').click(); $('note').focus(); }
+      else if (e.key === 't' || e.key === 'е') { e.preventDefault(); $('newTag').focus(); }
+      else if (/^[0-9]$/.test(e.key)) {
+        const i = e.key === '0' ? 9 : Number(e.key) - 1;
+        const tag = allTags()[i];
+        if (tag) toggleTag(tag);
+      }
     });
 
     window.addEventListener('beforeunload', (e) => { if (dirty || saving) e.preventDefault(); });
-
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !dirty && !saving && getSettings() && getSettings().token) connect();
     });
