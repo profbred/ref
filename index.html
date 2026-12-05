@@ -159,6 +159,7 @@
 
     /* ---------- Нижняя панель (только телефон) ---------- */
     .dock { display: none; }
+    body.typing .dock { display: none !important; }
 
     /* ============================================================
        ТЕЛЕФОН: окно на весь экран, теги и ◄ ► прилипают к низу
@@ -269,6 +270,7 @@
     </div>
     <div class="bar">
       <button class="btn" id="dPrev">◄</button>
+      <button class="btn" id="dNote" title="Комментарий">✎</button>
       <span class="progress sunken"><span class="fill" id="dockFill"></span></span>
       <button class="btn" id="dUntagged">Без тегов</button>
       <button class="btn" id="dNext">►</button>
@@ -373,6 +375,7 @@
     let firstLoad = true;
     let tab = 'sort';
     let showTrash = false;
+    let noteOpenFor = null;   // для какого рефа открыли поле комментария
 
     const $ = (id) => document.getElementById(id);
     const isPhone = () => window.innerWidth <= 760;
@@ -594,8 +597,9 @@
       $('caption').classList.toggle('hidden', !r.caption);   // нет подписи — нет окошка
       $('caption').classList.remove('full');
       $('note').value = r.note;
-      $('noteBox').classList.toggle('hidden', !r.note);       // комментарий свёрнут, если пустой
-      $('addNoteBtn').classList.toggle('hidden', !!r.note);
+      const showNote = !!r.note || noteOpenFor === r;        // свёрнут, если пустой и его не открывали
+      $('noteBox').classList.toggle('hidden', !showNote);
+      $('addNoteBtn').classList.toggle('hidden', showNote);
 
       if (r.type === 'story') {
         $('embed').classList.add('hidden');
@@ -898,7 +902,14 @@
       document.documentElement.style.setProperty('--dock', h + 'px');
     }
     new ResizeObserver(measureDock).observe($('dock'));
-    window.addEventListener('resize', () => { measureDock(); if (refs.length) refresh(); });
+    // Перерисовываем только при переходе между телефоном и компом.
+    // Раньше перерисовка шла на любое изменение размера — а на телефоне
+    // экран «сжимается», когда открывается клавиатура, и комментарий сбрасывался.
+    let wasPhone = isPhone();
+    window.addEventListener('resize', () => {
+      measureDock();
+      if (isPhone() !== wasPhone) { wasPhone = isPhone(); if (refs.length) refresh(); }
+    });
 
     // ============================================================
     // БЛОК 13. КНОПКИ
@@ -933,6 +944,7 @@
 
     $('caption').onclick = () => $('caption').classList.toggle('full');
     $('addNoteBtn').onclick = () => {
+      noteOpenFor = refs[current];
       $('addNoteBtn').classList.add('hidden');
       $('noteBox').classList.remove('hidden');
       $('note').focus();
@@ -948,10 +960,20 @@
     $('nextBtn').onclick = () => go(1);
     $('nextUntaggedBtn').onclick = goToNextUntagged;
     $('dPrev').onclick = () => go(-1);
+    // ✎ на телефоне: открыть поле комментария и прокрутить к нему
+    $('dNote').onclick = () => {
+      noteOpenFor = refs[current];
+      $('addNoteBtn').classList.add('hidden');
+      $('noteBox').classList.remove('hidden');
+      $('note').focus();
+      $('noteBox').scrollIntoView({ block: 'center' });
+    };
     $('dNext').onclick = () => go(1);
     $('dUntagged').onclick = goToNextUntagged;
 
     $('note').addEventListener('input', (e) => { refs[current].note = e.target.value; changed(); });
+    $('note').addEventListener('focus', () => document.body.classList.add('typing'));
+    $('note').addEventListener('blur', () => document.body.classList.remove('typing'));
     $('newTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
     $('dockNewTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
 
