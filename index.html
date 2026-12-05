@@ -82,7 +82,6 @@
     }
     .btn.on { background: var(--pressed); }
     .btn:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
-    .btn .key { color: var(--soft-ink); font-size: 12px; margin-right: 4px; }
 
     /* ---------- Окно ---------- */
     .win { position: relative; padding: 3px; margin: 0 auto; max-width: 1280px; }
@@ -317,7 +316,6 @@
       <div class="titlebar"><span class="name">Горячие клавиши</span><button class="btn ctl" id="keysClose">✕</button></div>
       <div class="body">
         ← →  листать<br>
-        1–9, 0  включить тег под этим номером<br>
         N  к неразобранному<br>
         Delete  в корзину<br>
         C  комментарий<br>
@@ -576,16 +574,10 @@
     function drawTagButtons(box) {
       const r = refs[current];
       box.innerHTML = '';
-      allTags().forEach((tag, i) => {
+      allTags().forEach((tag) => {
         const btn = document.createElement('button');
         btn.className = r.tags.includes(tag) ? 'btn on' : 'btn';
-        if (i < 10 && !isPhone()) {          // номер для клавиатуры: 1…9, потом 0
-          const key = document.createElement('span');
-          key.className = 'key';
-          key.textContent = (i + 1) % 10;
-          btn.appendChild(key);
-        }
-        btn.appendChild(document.createTextNode(tag));
+        btn.textContent = tag;
         btn.onclick = () => toggleTag(tag);
         box.appendChild(btn);
       });
@@ -988,11 +980,6 @@
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); trashCurrent(); }
       else if (e.key === 'c' || e.key === 'с') { e.preventDefault(); $('addNoteBtn').click(); $('note').focus(); }
       else if (e.key === 't' || e.key === 'е') { e.preventDefault(); $('newTag').focus(); }
-      else if (/^[0-9]$/.test(e.key)) {
-        const i = e.key === '0' ? 9 : Number(e.key) - 1;
-        const tag = allTags()[i];
-        if (tag) toggleTag(tag);
-      }
     });
 
     window.addEventListener('beforeunload', (e) => { if (dirty || saving) e.preventDefault(); });
