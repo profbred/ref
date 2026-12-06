@@ -37,6 +37,7 @@
       --error: #b0103f;
       --font: 'Terminus', 'Courier New', monospace;
       --dock: 0px;             /* высота нижней панели на телефоне (считает JS) */
+      --head: 54px;            /* высота шапки Инстаграма внутри окошка поста — её обрезаем */
     }
 
     * { box-sizing: border-box; }
@@ -118,10 +119,21 @@
        ============================================================ */
     #mainWin { display: flex; flex-direction: column; height: calc(100vh - 32px); }
     .content { flex: 1; min-height: 0; padding: 8px; }
-    #sortView { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 12px; }
-    .post { padding: 2px; min-height: 0; }
-    .post iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
-    .post .nopost { height: 100%; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--soft-ink); }
+    /* ширина поста подстраивается под высоту экрана, чтобы пост 4:5 влезал целиком */
+    #sortView { display: grid; grid-template-columns: min(540px, calc((100vh - 190px) * .8)) 1fr; gap: 12px; }
+    .post { padding: 2px; align-self: start; }
+
+    /* ОБРЕЗКА ПОСТА. Внутрь окошка Инстаграма залезть нельзя (это чужой сайт),
+       но можно показать его через «щель»: рамка с соотношением 4:5 и
+       overflow: hidden, а само окошко сдвинуто вверх на высоту шапки.
+       Шапка (имя, View profile) уезжает выше рамки, лайки и комменты — ниже. */
+    .crop { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: #fff; }
+    .crop iframe {
+      position: absolute; left: -1px; top: calc(-1 * var(--head));
+      width: calc(100% + 2px); height: calc(100% + var(--head) + 320px); border: 0;
+    }
+    .crop iframe.loading { visibility: hidden; }   /* пока грузится новый пост — старый не показываем */
+    .crop .wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--soft-ink); }
     .side { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding-right: 4px; }
 
     .label { font-size: 14px; color: var(--soft-ink); margin: 10px 0 4px; }
@@ -134,18 +146,25 @@
 
     .tags { display: flex; flex-wrap: wrap; gap: 5px; }
     .newtag { margin-top: 8px; width: 240px; padding: 6px 10px; border: 0; }
-    .nav { display: flex; gap: 6px; margin-top: auto; padding-top: 14px; }
+    .nav { display: flex; gap: 6px; padding-top: 14px; }   /* сразу под тегами, а не внизу окна */
     .nav .spacer { flex: 1; }
 
     /* ---------- Библиотека ---------- */
     #libView { overflow-y: auto; }
     .search { width: 100%; padding: 7px 10px; border: 0; }
     .found { font-size: 14px; color: var(--soft-ink); margin: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
-    .grid iframe { display: block; width: 100%; height: 420px; border: 0; }
-    .grid .meta { padding: 8px 6px 6px; font-size: 14px; }
-    .grid .meta .t { color: var(--title-a); margin: 4px 0 8px; }
-    .grid .meta .row { display: flex; gap: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 8px; --s: .5; }
+    .thumb { padding: 3px; cursor: pointer; }
+    /* Превью: окошко Инстаграма рисуется в своём минимальном размере (326px)
+       и уменьшается в --s раз, чтобы влезть в маленькую клетку */
+    .thumb .crop iframe {
+      left: 0; top: 0; width: 326px; height: calc(var(--head) + 408px + 320px);
+      transform-origin: top left; transform: scale(var(--s)) translateY(calc(-1 * var(--head)));
+      pointer-events: none;   /* нажатие открывает реф у нас, а не Инстаграм */
+    }
+    .thumb .tnote { font-size: 14px; padding: 5px 3px 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .thumb .ttags { font-size: 13px; color: var(--title-a); padding: 3px 3px 2px; }
+    .thumb .btn { margin: 4px 3px 2px; }
 
     /* ---------- Диалоги (подключение, теги, подтверждения) ---------- */
     .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(127,176,232,.35); }
@@ -153,12 +172,17 @@
     .dialog .body { padding: 12px; overflow-y: auto; }
     .dialog .actions { display: flex; justify-content: flex-end; gap: 6px; padding: 0 12px 12px; }
     .field { width: 100%; padding: 6px 10px; border: 0; }
+    .dialog textarea.field { min-height: 140px; resize: vertical; }
     .tagrow { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
     .tagrow .field { flex: 1; }
     .tagrow .count { width: 40px; text-align: right; color: var(--soft-ink); font-size: 14px; }
 
     /* ---------- Нижняя панель (только телефон) ---------- */
     .dock { display: none; }
+    .notepreview { display: none; }
+    @media (max-width: 760px) {
+      .notepreview { display: block; margin-top: 8px; padding: 6px 10px; white-space: pre-wrap; cursor: pointer; }
+    }
     body.typing .dock { display: none !important; }
 
     /* ============================================================
@@ -171,11 +195,11 @@
       #mainWin { height: auto; min-height: 100vh; padding-bottom: var(--dock); }
       .titlebar { position: sticky; top: 0; z-index: 20; }
       #sortView { display: block; }
-      .post iframe { height: 62vh; min-height: 360px; }
-      .post .nopost { height: 200px; }
       .side { overflow: visible; padding: 0; margin-top: 8px; }
-      .side .tags, .side .newtag, .side .tagslabel, .side .nav, .wide-status { display: none; }
-      .grid { grid-template-columns: 1fr; }
+      .side .tags, .side .newtag, .side .tagslabel, .side .nav, .wide-status,
+      #noteBox, #addNoteBtn { display: none !important; }
+      .caption { max-height: 2.9em; }               /* подпись — две строки, тап раскрывает */
+      .grid { grid-template-columns: repeat(2, 1fr); }
 
       .dock {
         display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -183,7 +207,7 @@
       }
       .dock .tags { max-height: 108px; overflow-y: auto; padding: 2px 0 6px; }
       .dock .tags .btn { padding: 4px 9px; min-height: 30px; font-size: 15px; }
-      .dock .newtag { width: 100%; margin: 0 0 6px; }
+
       .dock .bar { display: flex; gap: 6px; align-items: center; }
       .dock .bar .btn { min-height: 40px; }
       .dock .progress { flex: 1; width: auto; height: 26px; }
@@ -219,11 +243,14 @@
     <!-- Разбор -->
     <div class="content" id="sortView">
       <div class="post sunken">
-        <iframe id="embed" title="Пост из Инстаграма"></iframe>
-        <div class="nopost hidden" id="noembed">Сторис не показываются внутри окна. Открой её кнопкой ↗</div>
+        <div class="crop">
+          <div class="wait" id="wait">загружаю…</div>
+          <iframe id="embed" title="Пост из Инстаграма" scrolling="no"></iframe>
+        </div>
       </div>
       <div class="side" id="side">
         <div class="caption sunken" id="caption" title="Нажми, чтобы развернуть"></div>
+        <div class="notepreview sunken hidden" id="notePreview" title="Нажми, чтобы изменить"></div>
         <button class="btn addnote" id="addNoteBtn">+ комментарий</button>
         <div id="noteBox">
           <div class="label">Комментарий</div>
@@ -266,7 +293,6 @@
   <div class="dock raised hidden" id="dock">
     <div id="dockTagsWrap">
       <div class="tags" id="dockTags"></div>
-      <input class="newtag sunken" id="dockNewTag" placeholder="новый тег и Enter" enterkeyhint="done">
     </div>
     <div class="bar">
       <button class="btn" id="dPrev">◄</button>
@@ -310,6 +336,18 @@
       <div class="titlebar"><span class="name" id="askTitle">Внимание</span></div>
       <div class="body" id="askText"></div>
       <div class="actions"><button class="btn" id="askNo">Отмена</button><button class="btn" id="askYes">Да</button></div>
+    </div>
+  </div>
+
+  <!-- Окно ввода: комментарий или новый тег (на телефоне) -->
+  <div class="overlay hidden" id="editView">
+    <div class="win raised dialog">
+      <div class="titlebar"><span class="name" id="editTitle"></span></div>
+      <div class="body">
+        <input class="field sunken" id="editInput" enterkeyhint="done" autocapitalize="off">
+        <textarea class="field sunken" id="editArea"></textarea>
+      </div>
+      <div class="actions"><button class="btn" id="editCancel">Отмена</button><button class="btn" id="editOk">Готово</button></div>
     </div>
   </div>
 
@@ -390,6 +428,33 @@
     function setStatus(text, isError = false) {
       $('status').textContent = text;
       $('status').className = isError ? 'cell grow error' : 'cell grow';
+    }
+
+    // Вибрация (Android). На iPhone браузеры её не поддерживают — там просто ничего не произойдёт
+    function buzz(pattern = 8) {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    // Окно ввода: однострочное (тег) или многострочное (комментарий).
+    // Возвращает введённый текст или null, если нажали «Отмена»
+    function editDialog(title, value, multiline) {
+      return new Promise((resolve) => {
+        const field = multiline ? $('editArea') : $('editInput');
+        $('editTitle').textContent = title;
+        $('editInput').classList.toggle('hidden', multiline);
+        $('editArea').classList.toggle('hidden', !multiline);
+        field.value = value || '';
+        $('editView').classList.remove('hidden');
+        field.focus();
+        const done = (result) => {
+          $('editView').classList.add('hidden');
+          field.blur();
+          resolve(result);
+        };
+        $('editOk').onclick = () => done(field.value);
+        $('editCancel').onclick = () => done(null);
+        $('editInput').onkeydown = (e) => { if (e.key === 'Enter') done(field.value); };
+      });
     }
 
     // Окно-вопрос в стиле Windows. Возвращает true, если нажали «Да»
@@ -584,6 +649,31 @@
         btn.onclick = () => toggleTag(tag);
         box.appendChild(btn);
       });
+      if (box.id === 'dockTags') {
+        const plus = document.createElement('button');
+        plus.className = 'btn';
+        plus.textContent = '+ тег';
+        plus.onclick = newTagDialog;
+        box.appendChild(plus);
+      }
+    }
+
+    async function newTagDialog() {
+      const value = await editDialog('Новый тег', '', false);
+      if (value === null) return;
+      const tag = value.trim().toLowerCase();
+      if (tag && !refs[current].tags.includes(tag)) { refs[current].tags.push(tag); changed(); }
+      showCard();
+    }
+
+    // Комментарий на телефоне — в отдельном окне: открыла, написала, «Готово»
+    async function noteDialog() {
+      const r = refs[current];
+      const value = await editDialog('Комментарий', r.note, true);
+      if (value === null) return;
+      r.note = value.trim();
+      changed();
+      showCard();
     }
 
     function showCard() {
@@ -600,15 +690,23 @@
       const showNote = !!r.note || noteOpenFor === r;        // свёрнут, если пустой и его не открывали
       $('noteBox').classList.toggle('hidden', !showNote);
       $('addNoteBtn').classList.toggle('hidden', showNote);
+      $('notePreview').textContent = r.note;
+      $('notePreview').classList.toggle('hidden', !r.note);
 
+      const embed = $('embed');
       if (r.type === 'story') {
-        $('embed').classList.add('hidden');
-        $('noembed').classList.remove('hidden');
+        embed.classList.add('hidden');
+        $('wait').textContent = 'Сторис не показываются внутри окна. Открой её кнопкой ↗';
       } else {
-        $('noembed').classList.add('hidden');
-        $('embed').classList.remove('hidden');
+        embed.classList.remove('hidden');
         const src = r.url + 'embed/';
-        if ($('embed').src !== src) $('embed').src = src;
+        if (embed.src !== src) {
+          // Прячем окошко, пока новый пост не загрузится, — чтобы не мелькал предыдущий
+          embed.classList.add('loading');
+          $('wait').textContent = 'загружаю…';
+          embed.onload = () => embed.classList.remove('loading');
+          embed.src = src;
+        }
       }
 
       drawTagButtons($('tags'));
@@ -619,7 +717,6 @@
       const r = refs[current];
       if (r.tags.includes(tag)) r.tags = r.tags.filter(t => t !== tag);
       else r.tags.push(tag);
-      if (navigator.vibrate) navigator.vibrate(8);    // лёгкий «клик» на Android
       changed();
       showCard();
     }
@@ -670,6 +767,7 @@
     function trashCurrent() {
       if (tab !== 'sort' || !refs[current]) return;
       refs[current].deleted = true;
+      buzz([10, 40, 20]);   // «выбросила» — двойная вибрация
       changed();
       setStatus('Отправлено в корзину. Вернуть можно в Библиотеке → Корзина');
       const idx = step(current, 1);
@@ -690,7 +788,7 @@
       if (touchX === null) return;
       const dx = e.changedTouches[0].clientX - touchX;
       const dy = e.changedTouches[0].clientY - touchY;
-      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) { buzz(12); go(dx < 0 ? 1 : -1); }
       touchX = null;
     });
 
@@ -743,49 +841,51 @@
       const grid = $('grid');
       grid.innerHTML = '';
       for (const r of found.slice(0, shown)) {
-        const win = document.createElement('div');
-        win.className = 'win raised';
-        win.style.margin = '0';
-        win.style.maxWidth = 'none';
+        const card = document.createElement('div');
+        card.className = 'thumb raised';
+        card.title = '@' + r.author;
 
-        const title = document.createElement('div');
-        title.className = 'titlebar';
-        const name = document.createElement('span');
-        name.className = 'name';
-        name.textContent = `@${r.author}.${r.type}`;
-        title.appendChild(name);
-        win.appendChild(title);
-
-        if (r.type !== 'story') {
-          const box = document.createElement('div');
-          box.className = 'sunken';
-          box.style.cssText = 'padding:2px;margin:6px 6px 0';
+        const crop = document.createElement('div');
+        crop.className = 'crop sunken';
+        if (r.type === 'story') {
+          crop.innerHTML = '<div class="wait">сторис</div>';
+        } else {
           const frame = document.createElement('iframe');
           frame.loading = 'lazy';
+          frame.scrolling = 'no';
           frame.src = r.url + 'embed/';
-          box.appendChild(frame);
-          win.appendChild(box);
+          crop.appendChild(frame);
+        }
+        card.appendChild(crop);
+
+        if (r.note) {
+          const note = document.createElement('div');
+          note.className = 'tnote';
+          note.textContent = r.note;
+          card.appendChild(note);
+        }
+        if (r.tags.length) {
+          const tags = document.createElement('div');
+          tags.className = 'ttags';
+          tags.textContent = r.tags.join(', ');
+          card.appendChild(tags);
         }
 
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        const note = document.createElement('div');
-        note.textContent = r.note;
-        const tags = document.createElement('div');
-        tags.className = 't';
-        tags.textContent = r.tags.join(', ');
-        const row = document.createElement('div');
-        row.className = 'row';
         if (r.deleted) {
-          row.appendChild(smallButton('Вернуть', () => { r.deleted = false; changed(); showLibrary(); }));
+          card.appendChild(smallButton('Вернуть', (e) => { e.stopPropagation(); r.deleted = false; changed(); showLibrary(); }));
         } else {
-          row.appendChild(smallButton('Открыть в разборе', () => { current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); }));
+          card.onclick = () => { buzz(); current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); };
         }
-        meta.append(note, tags, row);
-        win.appendChild(meta);
-        grid.appendChild(win);
+        grid.appendChild(card);
       }
+      scaleThumbs();
       $('moreBtn').classList.toggle('hidden', found.length <= shown);
+    }
+
+    // Во сколько раз уменьшить превью: ширина клетки / 326px (минимальная ширина окошка Инстаграма)
+    function scaleThumbs() {
+      const first = document.querySelector('.thumb .crop');
+      if (first) $('grid').style.setProperty('--s', first.clientWidth / 326);
     }
 
     // ============================================================
@@ -908,6 +1008,7 @@
     let wasPhone = isPhone();
     window.addEventListener('resize', () => {
       measureDock();
+      scaleThumbs();
       if (isPhone() !== wasPhone) { wasPhone = isPhone(); if (refs.length) refresh(); }
     });
 
@@ -960,14 +1061,9 @@
     $('nextBtn').onclick = () => go(1);
     $('nextUntaggedBtn').onclick = goToNextUntagged;
     $('dPrev').onclick = () => go(-1);
-    // ✎ на телефоне: открыть поле комментария и прокрутить к нему
-    $('dNote').onclick = () => {
-      noteOpenFor = refs[current];
-      $('addNoteBtn').classList.add('hidden');
-      $('noteBox').classList.remove('hidden');
-      $('note').focus();
-      $('noteBox').scrollIntoView({ block: 'center' });
-    };
+    // ✎ на телефоне: комментарий в отдельном окне
+    $('dNote').onclick = noteDialog;
+    $('notePreview').onclick = noteDialog;
     $('dNext').onclick = () => go(1);
     $('dUntagged').onclick = goToNextUntagged;
 
@@ -975,7 +1071,6 @@
     $('note').addEventListener('focus', () => document.body.classList.add('typing'));
     $('note').addEventListener('blur', () => document.body.classList.remove('typing'));
     $('newTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
-    $('dockNewTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTag(e.target); });
 
     $('search').addEventListener('input', () => { shown = 24; showLibrary(); });
     $('moreBtn').onclick = () => { shown += 24; showLibrary(); };
@@ -986,11 +1081,12 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         ['tagsView', 'keysView'].forEach(id => $(id).classList.add('hidden'));
+        if (!$('editView').classList.contains('hidden')) $('editCancel').click();
         if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) e.target.blur();
         return;
       }
       const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
-      const dialogOpen = ['settingsView', 'tagsView', 'askView'].some(id => !$(id).classList.contains('hidden'));
+      const dialogOpen = ['settingsView', 'tagsView', 'askView', 'editView'].some(id => !$(id).classList.contains('hidden'));
       if (typing || dialogOpen || e.ctrlKey || e.metaKey || e.altKey || alive().length === 0) return;
 
       if (e.key === '/') { e.preventDefault(); switchTab('lib'); $('search').focus(); return; }
@@ -1008,6 +1104,9 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !dirty && !saving && getSettings() && getSettings().token) connect();
     });
+
+    // Вибрация на любое нажатие кнопки (для тегов — тоже отсюда)
+    document.addEventListener('click', (e) => { if (e.target.closest('button')) buzz(); }, true);
 
     // ЗАПУСК
     if (getSettings() && getSettings().token) connect();
