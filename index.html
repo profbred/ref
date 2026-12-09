@@ -275,7 +275,10 @@
       <div class="tags" id="libTags"></div>
       <div class="found">
         <span id="libStats"></span>
-        <button class="btn" id="trashViewBtn">Корзина</button>
+        <span>
+          <button class="btn hidden" id="emptyTrashBtn">Очистить корзину</button>
+          <button class="btn" id="trashViewBtn">Корзина</button>
+        </span>
       </div>
       <div class="grid" id="grid"></div>
       <p style="text-align:center"><button class="btn hidden" id="moreBtn">Показать ещё</button></p>
@@ -410,6 +413,9 @@
     let refs = [];
     let current = 0;
     let sha = null;
+    // НОВОЕ: ссылки постов, удалённых навсегда. Самих постов в базе нет,
+    // но ссылки помним, чтобы при новой выгрузке они не вернулись
+    let removed = [];
     let firstLoad = true;
     let tab = 'sort';
     let showTrash = false;
@@ -534,7 +540,9 @@
       if (meta.encoding === 'base64' && meta.content) text = fromBase64(meta.content);
       else text = await (await request(fileUrl(), { headers: headers('application/vnd.github.raw+json'), cache: 'no-store' })).text();
 
-      refs = JSON.parse(text).refs;
+      const data = JSON.parse(text);
+      refs = data.refs;
+      removed = data.removed || [];
       for (const r of refs) { r.tags = r.tags || []; r.note = r.note || ''; }
       return 'ok';
     }
@@ -543,7 +551,7 @@
       if (refs.length === 0) return;
       const body = {
         message: `Разбор рефов: ${new Date().toLocaleString('ru-RU')}`,
-        content: toBase64(JSON.stringify({ version: 1, refs: refs })),
+        content: toBase64(JSON.stringify({ version: 1, refs: refs, removed: removed })),
       };
       if (sha) body.sha = sha;
       const res = await request(fileUrl(), { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
@@ -589,7 +597,7 @@
     }
     function downloadBackup() {
       if (refs.length === 0) { setStatus('База пустая, скачивать нечего', true); return; }
-      const blob = new Blob([JSON.stringify({ version: 1, refs: refs }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ version: 1, refs: refs, removed: removed }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `refs-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -602,7 +610,7 @@
     // выброшенное в корзину обратно не приходит.
     // ============================================================
     async function importExport(files) {
-      const known = new Set(refs.map(r => r.url));
+      const known = new Set([...refs.map(r => r.url), ...removed]);
       let added = 0;
       for (const file of files) {
         let data;
@@ -818,6 +826,7 @@
       const trashCount = refs.filter(r => r.deleted).length;
       $('winTitle').textContent = showTrash ? 'корзина' : 'библиотека';
       $('trashViewBtn').textContent = showTrash ? 'Назад к библиотеке' : `Корзина (${trashCount})`;
+      $('emptyTrashBtn').classList.toggle('hidden', !showTrash || trashCount === 0);
       updateProgress();
 
       const tagBox = $('libTags');
@@ -886,6 +895,23 @@
     function scaleThumbs() {
       const first = document.querySelector('.thumb .crop');
       if (first) $('grid').style.setProperty('--s', first.clientWidth / 326);
+    }
+
+    // Очистить корзину: посты стираются из базы, их ссылки уходят в removed
+    async function emptyTrash() {
+      const trash = refs.filter(r => r.deleted);
+      if (trash.length === 0) return;
+      const ok = await ask(`Удалить навсегда ${trash.length} реф(ов)? Их не будет ни в базе, ни в корзине, и при новой выгрузке они не вернутся.`, 'Удалить навсегда');
+      if (!ok) return;
+      const keep = refs[current];                  // запоминаем, на каком рефе стоим
+      removed.push(...trash.map(r => r.url));
+      refs = refs.filter(r => !r.deleted);
+      current = Math.max(0, refs.indexOf(keep));
+      buzz([10, 40, 20]);
+      changed();
+      showTrash = false;
+      setStatus(`Удалено навсегда: ${trash.length}`);
+      showLibrary();
     }
 
     // ============================================================
@@ -1042,6 +1068,7 @@
     $('tabSort').onclick = () => { if (alive().length) switchTab('sort'); };
     $('tabLib').onclick = () => { if (alive().length) switchTab('lib'); };
     $('trashViewBtn').onclick = () => { showTrash = !showTrash; shown = 24; showLibrary(); };
+    $('emptyTrashBtn').onclick = emptyTrash;
 
     $('caption').onclick = () => $('caption').classList.toggle('full');
     $('addNoteBtn').onclick = () => {
