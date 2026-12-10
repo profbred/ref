@@ -179,6 +179,14 @@
     .tagrow .field { flex: 1; }
     .tagrow .count { width: 40px; text-align: right; color: var(--soft-ink); font-size: 14px; }
 
+    /* ---------- Окно просмотра ---------- */
+    .dialog.viewer { max-width: 1100px; height: calc(100vh - 32px); }
+    .vbody { flex: 1; min-height: 0; overflow-y: auto; padding: 8px;
+      display: grid; grid-template-columns: min(500px, calc((100vh - 170px) * .8)) 1fr; gap: 12px; align-items: start; }
+    .vside { min-width: 0; }
+    .vnav { display: flex; gap: 6px; align-items: center; padding: 6px 8px 8px; }
+    .vnav .btn { min-width: 48px; }
+
     /* ---------- Нижняя панель (только телефон) ---------- */
     .dock { display: none; }
     .notepreview { display: none; }
@@ -202,6 +210,14 @@
       #noteBox, #addNoteBtn { display: none !important; }
       .caption { max-height: 2.9em; }               /* подпись — две строки, тап раскрывает */
       .grid { grid-template-columns: repeat(2, 1fr); }
+      /* окно просмотра на телефоне — на весь экран */
+      #viewView { padding: 0; }
+      .dialog.viewer { max-width: none; max-height: none; height: 100vh; height: 100dvh; }   /* dvh — высота видимой части экрана на телефоне */
+      .vbody { display: block; }
+      .vside { margin-top: 8px; }
+      .vnav .btn { min-height: 44px; flex: 1; }
+      .vnav #viewDate { display: none; }
+      body.viewing .dock { display: none !important; }
 
       .dock {
         display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -260,7 +276,7 @@
         </div>
         <div class="label tagslabel">Теги</div>
         <div class="tags" id="tags"></div>
-        <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done">
+        <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done" autocomplete="off" name="tag-new">
         <div class="nav">
           <button class="btn" id="prevBtn" title="←">◄</button>
           <button class="btn" id="nextBtn" title="→">►</button>
@@ -272,7 +288,7 @@
 
     <!-- Библиотека -->
     <div class="content hidden" id="libView">
-      <input class="search sunken" id="search" placeholder="Искать в комментариях, подписях, авторах   ( / )">
+      <input class="search sunken" id="search" autocomplete="off" name="ref-search" placeholder="Искать в комментариях, подписях, авторах   ( / )">
       <div class="label">Теги</div>
       <div class="tags" id="libTags"></div>
       <div class="found">
@@ -344,12 +360,44 @@
     </div>
   </div>
 
+  <!-- ОКНО ПРОСМОТРА (библиотека) -->
+  <div class="overlay hidden" id="viewView">
+    <div class="win raised dialog viewer">
+      <div class="titlebar">
+        <span class="name" id="viewTitle"></span>
+        <button class="btn ctl" id="viewOpen" title="Открыть в Инстаграме">↗</button>
+        <button class="btn ctl" id="viewClose" title="Закрыть (Esc)">✕</button>
+      </div>
+      <div class="vbody">
+        <div class="post sunken">
+          <div class="crop">
+            <div class="wait" id="viewWait">загружаю…</div>
+            <iframe id="viewEmbed" title="Пост из Инстаграма" scrolling="no"></iframe>
+          </div>
+        </div>
+        <div class="vside" id="viewSide">
+          <div class="caption sunken hidden" id="viewCaption" title="Нажми, чтобы развернуть"></div>
+          <div class="label">Комментарий</div>
+          <textarea class="note sunken" id="viewNote" autocomplete="off"></textarea>
+          <div class="label">Теги</div>
+          <div class="tags" id="viewTags"></div>
+        </div>
+      </div>
+      <div class="vnav">
+        <button class="btn" id="viewPrev" title="←">◄</button>
+        <span class="cell" id="viewCount"></span>
+        <button class="btn" id="viewNext" title="→">►</button>
+        <span class="cell grow" id="viewDate"></span>
+      </div>
+    </div>
+  </div>
+
   <!-- Окно ввода: комментарий или новый тег (на телефоне) -->
   <div class="overlay hidden" id="editView">
     <div class="win raised dialog">
       <div class="titlebar"><span class="name" id="editTitle"></span></div>
       <div class="body">
-        <input class="field sunken" id="editInput" enterkeyhint="done" autocapitalize="off">
+        <input class="field sunken" id="editInput" enterkeyhint="done" autocapitalize="off" autocomplete="off" name="edit-value">
         <textarea class="field sunken" id="editArea"></textarea>
       </div>
       <div class="actions"><button class="btn" id="editCancel">Отмена</button><button class="btn" id="editOk">Готово</button></div>
@@ -864,6 +912,25 @@
       return b;
     }
 
+    // После правок в окне просмотра: перерисовать фильтр-теги (мог появиться новый),
+    // не трогая сетку с превью и не сбивая прокрутку
+    function showLibraryTags() {
+      const tagBox = $('libTags');
+      tagBox.innerHTML = '';
+      for (const tag of allTags()) {
+        const btn = document.createElement('button');
+        btn.textContent = tag;
+        btn.className = selectedTags.includes(tag) ? 'btn on' : 'btn';
+        btn.onclick = () => {
+          if (selectedTags.includes(tag)) selectedTags = selectedTags.filter(t => t !== tag);
+          else selectedTags.push(tag);
+          shown = 24;
+          showLibrary();
+        };
+        tagBox.appendChild(btn);
+      }
+    }
+
     function showLibrary() {
       const query = $('search').value.trim().toLowerCase();
       const trashCount = refs.filter(r => r.deleted).length;
@@ -892,6 +959,7 @@
 
       const grid = $('grid');
       grid.innerHTML = '';
+      thumbCards = new Map();
       for (const r of found.slice(0, shown)) {
         const card = document.createElement('div');
         card.className = 'thumb raised';
@@ -910,28 +978,115 @@
         }
         card.appendChild(crop);
 
-        if (r.note) {
-          const note = document.createElement('div');
-          note.className = 'tnote';
-          note.textContent = r.note;
-          card.appendChild(note);
-        }
-        if (r.tags.length) {
-          const tags = document.createElement('div');
-          tags.className = 'ttags';
-          tags.textContent = r.tags.join(', ');
-          card.appendChild(tags);
-        }
+        const note = document.createElement('div');
+        note.className = 'tnote';
+        const tags = document.createElement('div');
+        tags.className = 'ttags';
+        card.append(note, tags);
+        fillThumbText(card, r);
 
         if (r.deleted) {
           card.appendChild(smallButton('Вернуть', (e) => { e.stopPropagation(); r.deleted = false; changed(); showLibrary(); }));
         } else {
-          card.onclick = () => { buzz(); current = refs.indexOf(r); switchTab('sort'); window.scrollTo({ top: 0 }); };
+          const pos = found.indexOf(r);
+          card.onclick = () => openViewer(found, pos);
         }
+        thumbCards.set(r, card);
         grid.appendChild(card);
       }
       scaleThumbs();
       $('moreBtn').classList.toggle('hidden', found.length <= shown);
+    }
+
+    // Подпись и теги под превью. Отдельной функцией — чтобы после правок
+    // в окне просмотра обновить только текст, не перезагружая все превью
+    let thumbCards = new Map();      // реф → его карточка в сетке
+    function fillThumbText(card, r) {
+      const note = card.querySelector('.tnote');
+      const tags = card.querySelector('.ttags');
+      note.textContent = r.note;
+      note.classList.toggle('hidden', !r.note);
+      tags.textContent = r.tags.join(', ');
+      tags.classList.toggle('hidden', !r.tags.length);
+    }
+
+    // ============================================================
+    // ОКНО ПРОСМОТРА в библиотеке.
+    // viewList — список найденного в момент открытия (по нему листаем),
+    // viewPos — какой из них открыт сейчас. Список «замораживается»:
+    // если снимешь тег, пост не выпадет из листания посреди просмотра.
+    // ============================================================
+    let viewList = [];
+    let viewPos = 0;
+    const touched = new Set();       // рефы, которые поправили, пока окно было открыто
+
+    function openViewer(list, pos) {
+      viewList = list;
+      viewPos = pos;
+      touched.clear();
+      $('viewView').classList.remove('hidden');
+      document.body.classList.add('viewing');
+      showViewer();
+    }
+
+    function closeViewer() {
+      $('viewNote').blur();
+      $('viewView').classList.add('hidden');
+      document.body.classList.remove('viewing');
+      $('viewEmbed').src = 'about:blank';
+      for (const r of touched) {     // обновляем только изменённые карточки
+        const card = thumbCards.get(r);
+        if (card) fillThumbText(card, r);
+      }
+      if (touched.size) showLibraryTags();
+    }
+
+    function showViewer() {
+      const r = viewList[viewPos];
+      $('viewTitle').textContent = `@${r.author}.${r.type}`;
+      $('viewCount').textContent = `${viewPos + 1} из ${viewList.length}`;
+      $('viewDate').textContent = formatDate(r.date);
+      $('viewCaption').textContent = r.caption;
+      $('viewCaption').classList.toggle('hidden', !r.caption);
+      $('viewCaption').classList.remove('full');
+      $('viewNote').value = r.note;
+
+      const embed = $('viewEmbed');
+      if (r.type === 'story') {
+        embed.classList.add('hidden');
+        $('viewWait').textContent = 'Сторис не показываются внутри окна. Открой её кнопкой ↗';
+      } else {
+        embed.classList.remove('hidden');
+        const src = r.url + 'embed/';
+        if (embed.src !== src) {
+          embed.classList.add('loading');
+          $('viewWait').textContent = 'загружаю…';
+          embed.onload = () => embed.classList.remove('loading');
+          embed.src = src;
+        }
+      }
+
+      const box = $('viewTags');
+      box.innerHTML = '';
+      for (const tag of allTags()) {
+        const btn = document.createElement('button');
+        btn.textContent = tag;
+        btn.className = r.tags.includes(tag) ? 'btn on' : 'btn';
+        btn.onclick = () => {
+          if (r.tags.includes(tag)) r.tags = r.tags.filter(t => t !== tag);
+          else r.tags.push(tag);
+          touched.add(r);
+          changed();
+          showViewer();
+        };
+        box.appendChild(btn);
+      }
+    }
+
+    function viewGo(dir) {
+      $('viewNote').blur();
+      viewPos = (viewPos + dir + viewList.length) % viewList.length;
+      showViewer();
     }
 
     // Во сколько раз уменьшить превью: ширина клетки / 326px (минимальная ширина окошка Инстаграма)
@@ -1149,6 +1304,15 @@
     // БЛОК 14. ГОРЯЧИЕ КЛАВИШИ
     // ============================================================
     document.addEventListener('keydown', (e) => {
+      // Окно просмотра открыто: ← → листают, Esc закрывает
+      if (!$('viewView').classList.contains('hidden')) {
+        const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+        if (e.key === 'Escape') { if (typing) e.target.blur(); else closeViewer(); return; }
+        if (typing) return;
+        if (e.key === 'ArrowRight') viewGo(1);
+        else if (e.key === 'ArrowLeft') viewGo(-1);
+        return;
+      }
       if (e.key === 'Escape') {
         ['tagsView', 'keysView'].forEach(id => $(id).classList.add('hidden'));
         if (!$('editView').classList.contains('hidden')) $('editCancel').click();
@@ -1173,6 +1337,34 @@
     window.addEventListener('beforeunload', (e) => { if (dirty || saving) e.preventDefault(); });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !dirty && !saving && getSettings() && getSettings().token) connect();
+    });
+
+    // Окно просмотра
+    $('viewClose').onclick = closeViewer;
+    $('viewPrev').onclick = () => viewGo(-1);
+    $('viewNext').onclick = () => viewGo(1);
+    $('viewOpen').onclick = () => {
+      const url = viewList[viewPos].url;
+      if (isPhone()) window.open(url, '_blank'); else window.open(url, 'insta', 'width=430,height=820');
+    };
+    $('viewCaption').onclick = () => $('viewCaption').classList.toggle('full');
+    $('viewNote').addEventListener('input', (e) => {
+      const r = viewList[viewPos];
+      r.note = e.target.value;
+      touched.add(r);
+      changed();
+    });
+    // свайп по нижней части окна просмотра
+    let vx = null, vy = null;
+    $('viewSide').addEventListener('touchstart', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { vx = null; return; }
+      vx = e.touches[0].clientX; vy = e.touches[0].clientY;
+    }, { passive: true });
+    $('viewSide').addEventListener('touchend', (e) => {
+      if (vx === null) return;
+      const dx = e.changedTouches[0].clientX - vx, dy = e.changedTouches[0].clientY - vy;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) { buzz(12); viewGo(dx < 0 ? 1 : -1); }
+      vx = null;
     });
 
     // Вибрация на любое нажатие кнопки (для тегов — тоже отсюда)
