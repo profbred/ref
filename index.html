@@ -611,16 +611,56 @@
     // Удалённые рефы тоже считаются «известными» — поэтому
     // выброшенное в корзину обратно не приходит.
     // ============================================================
+    // НОВОЕ: сохранёнки (saved_posts.json). Это список записей, у каждой
+    // есть label_values: ссылка (URL), подпись (Caption) и автор (Owner)
+    function extractSaved(items) {
+      const result = [];
+      for (const item of items) {
+        const fields = item.label_values || [];
+        const urlField = fields.find(f => f.label === 'URL');
+        if (!urlField || !urlField.value) continue;
+        const captionField = fields.find(f => f.label === 'Caption');
+        const ownerBlock = fields.find(f => f.title === 'Owner');
+        const ownerFields = ownerBlock && ownerBlock.dict[0] ? ownerBlock.dict[0].dict : [];
+        const username = ownerFields.find(f => f.label === 'Username');
+        result.push({
+          url: cleanLink(urlField.value),
+          type: getType(urlField.value),
+          author: username ? username.value : '',
+          caption: fixEncoding(captionField ? captionField.value : ''),
+          date: item.timestamp * 1000,        // тут время в секундах, а у нас везде миллисекунды
+          tags: [],
+          note: ''
+        });
+      }
+      return result;
+    }
+
+    // «Код» поста — часть ссылки после /p/ или /reel/. Один и тот же пост
+    // может прийти то как /p/КОД, то как /reel/КОД — сравниваем по коду
+    function postCode(url) {
+      const m = url.match(/\/(?:p|reel|reels|tv)\/([^/?#]+)/);
+      return m ? m[1] : url;
+    }
+
+    // Добавить из выгрузки: понимает и переписку (message_1.json),
+    // и сохранёнки (saved_posts.json). Только новые посты, без дублей
     async function importExport(files) {
-      const known = new Set([...refs.map(r => r.url), ...removed]);
+      const known = new Set([...refs.map(r => postCode(r.url)), ...removed.map(postCode)]);
       let added = 0;
       for (const file of files) {
         let data;
         try { data = JSON.parse(await file.text()); } catch (e) { setStatus(`${file.name} не похож на JSON`, true); return; }
-        if (!data.messages) { setStatus(`${file.name} не выгрузка Инстаграма`, true); return; }
-        for (const ref of extractRefs(data)) {
-          if (known.has(ref.url)) continue;
-          known.add(ref.url); refs.push(ref); added++;
+
+        let found;
+        if (data.messages) found = extractRefs(data);                                  // переписка
+        else if (Array.isArray(data) && data.some(x => x.label_values)) found = extractSaved(data);  // сохранёнки
+        else { setStatus(`${file.name}: не узнаю формат. Нужен message_1.json или saved_posts.json`, true); return; }
+
+        for (const ref of found) {
+          const code = postCode(ref.url);
+          if (known.has(code)) continue;
+          known.add(code); refs.push(ref); added++;
         }
       }
       refs.sort((a, b) => b.date - a.date);
