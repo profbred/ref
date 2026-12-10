@@ -1,12 +1,12 @@
 {
-  "name": "рефы",
-  "short_name": "рефы",
+  "name": "prikoly",
+  "short_name": "prikoly",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#8fb8ea",
-  "theme_color": "#8fb8ea",
+  "background_color": "#f4dbe8",
+  "theme_color": "#c2337f",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

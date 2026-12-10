@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>рефы</title>
+  <title>prikoly</title>
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
@@ -219,7 +219,7 @@
   <!-- ===== ГЛАВНОЕ ОКНО ===== -->
   <div class="win raised hidden" id="mainWin">
     <div class="titlebar">
-      <span class="name" id="winTitle">refs</span>
+      <span class="name" id="winTitle">prikoly</span>
       <button class="btn ctl" id="openBtn" title="Открыть в Инстаграме">↗</button>
       <button class="btn ctl" id="trashBtn" title="В корзину (Delete)">✕</button>
     </div>
@@ -640,7 +640,8 @@
       const pos = list.indexOf(refs[current]) + 1;
       // хотя бы один квадратик, если что-то уже разобрано
       const pct = list.length ? Math.max(Math.round(done / list.length * 100), done ? 6 : 0) : 0;
-      $('countCell').textContent = `${pos} из ${list.length}, разобрано ${done}`;
+      $('countCell').textContent = `разобрано ${done} из ${list.length}, осталось ${list.length - done}`;
+      $('countCell').title = `сейчас открыт ${pos}-й по списку`;
       $('progressFill').style.width = pct + '%';
       $('dockFill').style.width = pct + '%';
       $('dockFill').parentElement.title = `разобрано ${done} из ${list.length}`;
@@ -995,7 +996,7 @@
       $('mainWin').classList.remove('hidden');
       if (alive().length === 0) {
         ['sortView', 'libView', 'dock'].forEach(id => $(id).classList.add('hidden'));
-        $('winTitle').textContent = 'refs';
+        $('winTitle').textContent = 'prikoly';
         return;
       }
       if (firstLoad) {
