@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "prikoly",
+  "short_name": "prikoly",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4dbe8",
+  "theme_color": "#c2337f",
+  "icons": [
+    { "src": "prikoly-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "prikoly-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "prikoly-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "prikoly-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

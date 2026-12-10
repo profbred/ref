@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>prikoly</title>
 
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="prikoly.webmanifest">
+  <link rel="icon" href="prikoly-icon-192.png">
+  <link rel="apple-touch-icon" href="prikoly-icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="prikoly">
+  <meta name="application-name" content="prikoly">
   <meta name="theme-color" content="#c2337f">
   <meta name="apple-mobile-web-app-capable" content="yes">
 
@@ -217,7 +219,7 @@
 <body>
 
   <!-- ===== ГЛАВНОЕ ОКНО ===== -->
-  <div class="win raised hidden" id="mainWin">
+  <div class="win raised" id="mainWin">
     <div class="titlebar">
       <span class="name" id="winTitle">prikoly</span>
       <button class="btn ctl" id="openBtn" title="Открыть в Инстаграме">↗</button>
@@ -249,7 +251,7 @@
         </div>
       </div>
       <div class="side" id="side">
-        <div class="caption sunken" id="caption" title="Нажми, чтобы развернуть"></div>
+        <div class="caption sunken hidden" id="caption" title="Нажми, чтобы развернуть"></div>
         <div class="notepreview sunken hidden" id="notePreview" title="Нажми, чтобы изменить"></div>
         <button class="btn addnote" id="addNoteBtn">+ комментарий</button>
         <div id="noteBox">
