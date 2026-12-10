@@ -174,6 +174,9 @@
     .dialog .body { padding: 12px; overflow-y: auto; }
     .dialog .actions { display: flex; justify-content: flex-end; gap: 6px; padding: 0 12px 12px; }
     .field { width: 100%; padding: 6px 10px; border: 0; }
+    /* Ключ показываем точками, но это не поле пароля — иначе браузер
+       считает окно формой входа и начинает подставлять «логин» куда попало */
+    .masked { -webkit-text-security: disc; }
     .dialog textarea.field { min-height: 140px; resize: vertical; }
     .tagrow { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
     .tagrow .field { flex: 1; }
@@ -276,7 +279,7 @@
         </div>
         <div class="label tagslabel">Теги</div>
         <div class="tags" id="tags"></div>
-        <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done" autocomplete="off" name="tag-new">
+        <input class="newtag sunken" id="newTag" placeholder="новый тег и Enter" enterkeyhint="done" autocomplete="off" name="tag-new" data-lpignore="true">
         <div class="nav">
           <button class="btn" id="prevBtn" title="←">◄</button>
           <button class="btn" id="nextBtn" title="→">►</button>
@@ -331,11 +334,11 @@
       <div class="body">
         <p style="margin:0 0 4px">База хранится в твоём репозитории на GitHub. Эти данные вводятся один раз на каждом устройстве и остаются только в этом браузере.</p>
         <div class="label">Имя на GitHub</div>
-        <input class="field sunken" id="ownerInput" autocapitalize="off" autocomplete="off">
+        <input class="field sunken" id="ownerInput" autocapitalize="off" autocomplete="off" name="gh-owner" data-lpignore="true">
         <div class="label">Репозиторий с базой</div>
-        <input class="field sunken" id="repoInput" autocapitalize="off" autocomplete="off">
+        <input class="field sunken" id="repoInput" autocapitalize="off" autocomplete="off" name="gh-repo" data-lpignore="true">
         <div class="label">Ключ доступа</div>
-        <input class="field sunken" id="tokenInput" type="password" placeholder="github_pat_…">
+        <input class="field sunken masked" id="tokenInput" type="text" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" name="gh-key" data-lpignore="true">
       </div>
       <div class="actions"><button class="btn" id="connectBtn">Подключить</button></div>
       <div class="statusbar"><span class="cell grow" id="settingsStatus">Заполни все три поля</span></div>
@@ -808,6 +811,7 @@
         }
       }
 
+      if (document.activeElement !== $('newTag')) $('newTag').value = '';
       drawTagButtons($('tags'));
       drawTagButtons($('dockTags'));
     }
@@ -1369,6 +1373,11 @@
 
     // Вибрация на любое нажатие кнопки (для тегов — тоже отсюда)
     document.addEventListener('click', (e) => { if (e.target.closest('button')) buzz(); }, true);
+
+    // Подчищаем то, что браузер мог подставить сам после загрузки страницы
+    setTimeout(() => {
+      for (const id of ['newTag', 'search']) if (document.activeElement !== $(id)) $(id).value = '';
+    }, 600);
 
     // ЗАПУСК
     if (getSettings() && getSettings().token) connect();
